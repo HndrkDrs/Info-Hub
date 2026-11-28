@@ -112,6 +112,20 @@ try {
     $checks['save_tile returns persisted tile payload'] = ($saveResponse['json']['tile'] ?? null) == $savedTile;
     $checks['save_tile returns synced tile list'] = ($saveResponse['json']['tiles'] ?? null) == $tilesAfterSave;
 
+    $invalidSaveResponse = runApiRequest(
+        [],
+        [
+            'action' => 'save_tile',
+            'csrf_token' => 'test_csrf_token_123',
+            'tile' => json_encode(['type' => 'infobox', 'data' => ['title' => '']]),
+        ],
+        [],
+        'POST'
+    );
+    $checks['save_tile validation failure returns 400'] = $invalidSaveResponse['status'] === 400;
+    $checks['save_tile validation failure names the reason in error'] = ($invalidSaveResponse['json']['error'] ?? '') === 'Titel ist erforderlich';
+    $checks['save_tile validation failure keeps errors list'] = ($invalidSaveResponse['json']['errors'] ?? null) === ['Titel ist erforderlich'];
+
     $updateResponse = runApiRequest(
         [],
         [

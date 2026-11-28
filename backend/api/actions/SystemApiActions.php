@@ -15,7 +15,7 @@ class SystemApiActions implements ApiActionGroupInterface {
                 $responder->json([
                     'success' => $perms['writable'],
                     'permissions' => $perms,
-                ]);
+                ] + ($perms['writable'] ? [] : ['error' => 'Fehlende Schreibrechte für Laufzeit-Verzeichnisse']));
             },
         ];
     }

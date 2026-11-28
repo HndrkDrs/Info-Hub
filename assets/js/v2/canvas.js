@@ -624,6 +624,8 @@ const V2Canvas = (function() {
             
             if (tilesRes.success && renderRes.success) {
                 V2State.setTiles(tilesRes.tiles, renderRes.sections);
+            } else {
+                V2.toast('Fehler beim Aktualisieren: ' + (tilesRes.error || renderRes.error || ''), 'error');
             }
         } catch(err) {
             console.error('[Canvas] refreshTile failed:', err);
@@ -912,7 +914,7 @@ const V2 = (function() {
                     await V2Canvas.reloadAll();
                 }
             } else {
-                toast('Fehler: ' + (result.errors || result.error || 'Unbekannt'), 'error');
+                toast('Fehler: ' + (result.error || 'Unbekannt'), 'error');
             }
         } catch(err) {
             console.error('[V2] saveTile failed:', err);
@@ -993,7 +995,7 @@ const V2 = (function() {
                 toast('Kachel gelöscht', 'success');
                 await V2Canvas.reloadAll();
             } else {
-                toast('Löschen fehlgeschlagen', 'error');
+                toast('Löschen fehlgeschlagen: ' + (result.error || ''), 'error');
             }
         } catch(err) {
             console.error('[V2] deleteTile failed:', err);
@@ -1090,6 +1092,8 @@ const V2 = (function() {
                 requestAnimationFrame(() => {
                     V2State.selectTile(tileId);
                 });
+            } else {
+                toast('Position ändern fehlgeschlagen: ' + (result.error || ''), 'error');
             }
         } catch(err) {
             console.error('[V2] swapPosition failed:', err);
@@ -1154,7 +1158,7 @@ const V2 = (function() {
                     _previewWindow.location.reload();
                 }
             } else {
-                toast('Veröffentlichung fehlgeschlagen: ' + (result.message || ''), 'error');
+                toast('Veröffentlichung fehlgeschlagen: ' + (result.error || ''), 'error');
             }
         } catch(err) {
             console.error('[V2] publish failed:', err);
@@ -1239,6 +1243,11 @@ const V2 = (function() {
 
         try {
             const result = await V2Api.quickRestoreLastPublish();
+            if (!result.success) {
+                toast(result.error || 'Quick-Restore fehlgeschlagen', 'error');
+                return;
+            }
+
             const safetyInfo = result.safetyBackupId ? ` Sicherheitskopie: ${result.safetyBackupId}.` : '';
             toast(`Veröffentlichung zurückgenommen.${safetyInfo}`, 'success');
             updateQuickRestoreState({ available: false, publishedLabel: '' });

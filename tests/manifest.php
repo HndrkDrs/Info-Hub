@@ -170,6 +170,13 @@ return [
         'suites' => ['unit', 'api'],
     ],
     [
+        'id' => 'unit-api-responder',
+        'path' => __DIR__ . '/unit/test_api_responder.php',
+        'label' => 'API responder unit',
+        'description' => 'Prueft, dass jede Fehlerantwort ein lesbares error-Feld enthaelt und errors/message erhalten bleiben.',
+        'suites' => ['unit', 'api', 'contracts'],
+    ],
+    [
         'id' => 'unit-render-contract',
         'path' => __DIR__ . '/unit/test_render_contract.php',
         'label' => 'RenderContract unit',

@@ -1,8 +1,12 @@
 /**
  * V2 API Client - Kommunikation mit dem Backend
  * 
- * Wrapper um fetch() mit CSRF-Token, Error-Handling, Toast-Nachrichten.
- * Alle API-Calls gehen über die bestehenden endpoints.php.
+ * Wrapper um fetch() mit CSRF-Token. Alle API-Calls gehen über endpoints.php.
+ *
+ * Antwort-Vertrag: Jede JSON-Antwort wird zurückgegeben, auch bei 4xx/5xx, denn
+ * Fehler kommen immer als { success: false, error: '...' } (ggf. zusätzlich errors[]).
+ * Aufrufer prüfen result.success. Geworfen wird nur, wenn keine JSON-Antwort kam
+ * (Netzwerkfehler, PHP-Fatal o.ä.).
  */
 
 const V2Api = (function() {
@@ -21,28 +25,36 @@ const V2Api = (function() {
     }
     
     /**
+     * Gibt die JSON-Antwort zurück (auch bei Fehlerstatus) oder wirft, wenn keine kam.
+     */
+    async function parseJsonResponse(res) {
+        const contentType = res.headers.get('Content-Type') || '';
+        if (contentType.includes('application/json')) {
+            return await res.json();
+        }
+
+        throw new Error(`API Error ${res.status}: ${res.statusText}`);
+    }
+
+    /**
      * GET-Request an die API
      */
     async function get(action, params = {}) {
         const url = new URL(getApiUrl(), window.location.href);
         url.searchParams.set('action', action);
         Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
-        
+
         const res = await fetch(url.toString(), {
             credentials: 'same-origin'
         });
-        
-        if (!res.ok) {
-            throw new Error(`API Error ${res.status}: ${res.statusText}`);
-        }
-        
+
         // get_canvas_css und get_canvas_js liefern kein JSON
         const contentType = res.headers.get('Content-Type') || '';
-        if (contentType.includes('text/css') || contentType.includes('javascript')) {
+        if (res.ok && (contentType.includes('text/css') || contentType.includes('javascript'))) {
             return await res.text();
         }
-        
-        return await res.json();
+
+        return await parseJsonResponse(res);
     }
     
     /**
@@ -69,13 +81,8 @@ const V2Api = (function() {
             credentials: 'same-origin',
             body: formData
         });
-        
-        if (!res.ok) {
-            const body = await res.json().catch(() => ({}));
-            throw new Error(body.error || `API Error ${res.status}`);
-        }
-        
-        return await res.json();
+
+        return await parseJsonResponse(res);
     }
     
     // === Tile Operations ===
@@ -154,63 +161,19 @@ const V2Api = (function() {
     // === Uploads ===
     
     async function uploadImage(file) {
-        const formData = new FormData();
-        formData.append('action', 'upload_image');
-        formData.append('csrf_token', getCsrfToken());
-        formData.append('file', file);
-        
-        const res = await fetch(getApiUrl(), {
-            method: 'POST',
-            credentials: 'same-origin',
-            body: formData
-        });
-        
-        return await res.json();
+        return await post('upload_image', { file });
     }
-    
+
     async function uploadDownload(file) {
-        const formData = new FormData();
-        formData.append('action', 'upload_download');
-        formData.append('csrf_token', getCsrfToken());
-        formData.append('file', file);
-        
-        const res = await fetch(getApiUrl(), {
-            method: 'POST',
-            credentials: 'same-origin',
-            body: formData
-        });
-        
-        return await res.json();
+        return await post('upload_download', { file });
     }
-    
+
     async function uploadHeader(file) {
-        const formData = new FormData();
-        formData.append('action', 'upload_header');
-        formData.append('csrf_token', getCsrfToken());
-        formData.append('file', file);
-        
-        const res = await fetch(getApiUrl(), {
-            method: 'POST',
-            credentials: 'same-origin',
-            body: formData
-        });
-        
-        return await res.json();
+        return await post('upload_header', { file });
     }
 
     async function uploadBackground(file) {
-        const formData = new FormData();
-        formData.append('action', 'upload_background');
-        formData.append('csrf_token', getCsrfToken());
-        formData.append('file', file);
-
-        const res = await fetch(getApiUrl(), {
-            method: 'POST',
-            credentials: 'same-origin',
-            body: formData
-        });
-
-        return await res.json();
+        return await post('upload_background', { file });
     }
 
     async function listFiles(type) {

@@ -1054,10 +1054,7 @@ const V2EditModal = (function() {
                 }
                 if (cb) cb(result);
             } else {
-                const errMsg = result.errors
-                    ? (Array.isArray(result.errors) ? result.errors.join(', ') : result.errors)
-                    : (result.error || 'Unbekannter Fehler');
-                showToast('Fehler: ' + errMsg, 'error');
+                showToast('Fehler: ' + (result.error || 'Unbekannter Fehler'), 'error');
             }
         } catch (err) {
             console.error('[EditModal] Save failed:', err);

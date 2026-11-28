@@ -39,6 +39,14 @@ Typische Fehlercodes:
 | 404 | Ressource nicht gefunden |
 | 500 | Interner Fehler |
 
+Fehlerantworten haben immer dieselbe Form; `error` ist garantiert ein lesbarer Text, `errors` (Validierung) und `message` (Service-Meldung) kommen optional dazu:
+
+```json
+{ "success": false, "error": "Titel ist erforderlich", "errors": ["Titel ist erforderlich"] }
+```
+
+Der Editor-Client (`assets/js/v2/api-client.js`) gibt jede JSON-Antwort zurück, auch bei 4xx/5xx; Aufrufer pruefen `success` und zeigen `error` an.
+
 ## Tile- und Editor-Actions
 
 ### GET `?action=get_tiles`

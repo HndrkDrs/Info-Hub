@@ -266,6 +266,8 @@ const V2DragDrop = (function() {
                 requestAnimationFrame(() => {
                     V2State.selectTile(tileId);
                 });
+            } else {
+                showToast('Sortierung fehlgeschlagen: ' + (result.error || ''), 'error');
             }
         } catch(err) {
             console.error('[DragDrop] reorder failed:', err);
