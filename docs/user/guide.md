@@ -1,175 +1,102 @@
 ﻿# Bedienungsanleitung - Info-Hub
 
-> Anleitung für Redakteure und Content-Ersteller
+> Für Redakteure: Seite bearbeiten und veröffentlichen.
 
 ## Anmelden
 
-1. Öffne /backend/login.php
-2. Gib deine hinterlegte Email-Adresse ein
-3. Du erhältst einen 6-stelligen Code per Email
-4. Gib den Code ein  Du wirst zum Editor weitergeleitet
+1. `/backend/login.php` öffnen.
+2. Hinterlegte Email-Adresse eingeben.
+3. Den 6-stelligen Code aus der Email eingeben. Er ist 15 Minuten gültig.
 
-**Hinweis:** Der Code ist 15 Minuten gültig.
+Nach 3 falschen Codes ist die Anmeldung von deinem Anschluss aus für 10 Minuten gesperrt.
 
-### Mehrere Admins
+**Einladung erhalten?** Den Link in der Einladungs-Mail innerhalb einer Stunde öffnen und dich dann wie oben mit deiner Adresse anmelden. Danach ist dein Zugang aktiv.
 
-Falls du von einem anderen Admin eingeladen wurdest:
-1. Du erhältst eine Email mit einem Einladungslink
-2. Klicke den Link innerhalb von 1 Stunde
-3. Melde dich mit deiner Email-Adresse an → dein Zugang wird aktiviert
+Ein gelber Hinweis auf der Login-Seite oder im Editor bedeutet: Die Installation läuft im Debug-Modus oder ohne HTTPS. Sag dann dem Administrator Bescheid.
 
-### Security-Warnungen
+## Der Editor
 
-Falls oben auf der Seite ein gelbes Banner erscheint, zeigt es Sicherheitshinweise:
+Der Editor zeigt die Seite so, wie Besucher sie sehen werden. Jede Änderung wird sofort gespeichert, ist für Besucher aber erst nach **Veröffentlichen** sichtbar.
 
-- **Debug-Modus aktiv** - Login-Code wird ohne Email angezeigt (nur für Entwicklung!)
-- **Keine HTTPS-Verbindung** - Seite sollte mit SSL aufgerufen werden
+### Kachel einfügen
 
----
+1. Mit der Maus zwischen zwei Kacheln fahren, bis ein **+** erscheint (auf einer leeren Seite: **+ Erste Kachel erstellen**).
+2. Auf **+** klicken und den Typ wählen.
+3. Bei Bild, Download, Iframe, Link und Kontakt öffnet sich direkt das Formular. Die anderen Typen werden mit Beispieltext eingefügt und danach bearbeitet.
 
-## Neue Kachel erstellen
+### Kachel bearbeiten
 
-1. Klicke auf **[+ Neue Kachel]**
-2. Wähle den **Typ**:
-   - **Infobox** - Für Texte und Ankündigungen
-   - **Download** - Für PDF, Word, etc.
-   - **Bild** - Für Fotos mit Lightbox
-   - **Link** - Für externe Verlinkungen
-   - **Iframe** - Für eingebettete Formulare/Widgets
-   - **Zitat** - Für Zitate oder Bibelverse
-   - **Kontakt** - Für Kontaktpersonen (mit Spam-Schutz)
-   - **Countdown** - Countdown zu einem Datum
-   - **Akkordeon** - Auf-/zuklappbare Bereiche
-   - **Separator** - Optischer Trenner zwischen Bereichen
-3. Fülle die Felder aus
-4. Wähle **Position** (10, 20, 30... für Sortierung)
-5. Wähle **Größe** (1x1, 1x2, 2x2...)
-6. Wähle **Style**:
-   - **Flat** - Ohne Rahmen, fügt sich in Hintergrund
-   - **Card** - Mit Rahmen und Schatten
-7. Wähle **Farbschema** (Default, Weiß, Akzent 1-3)
-8. Klicke **[Speichern]**
+- **Klick** wählt eine Kachel aus. Darüber erscheint eine Leiste mit **✏️ Bearbeiten**, **Größe** (Klein, Mittel, Groß, Voll), **Stil** (Card mit Rahmen und Schatten, Flat ohne) und **Farbe** (Standard, Weiß, Akzent 1–3).
+- **Doppelklick** öffnet direkt das Formular.
+- **Rechtsklick**, langes Drücken auf dem Handy oder **⋯** in der Leiste öffnet weitere Aktionen: Sichtbarkeit umschalten, Zeitsteuerung, **📋 Duplizieren**, **🗑️ Löschen**.
+- **Ziehen** verschiebt eine Kachel an eine andere Stelle.
 
-### Titel anzeigen
+Jede Kachel hat einen Titel. Ob er auf der Seite erscheint, steuert die Option **Titel anzeigen** im Formular.
 
-Jede Kachel hat ein **Titel**-Feld (Pflicht für die Übersicht im Editor).
-Mit der Checkbox **"Titel anzeigen"** kannst du steuern, ob der Titel
-auf der veröffentlichten Seite sichtbar ist.
+### Sichtbarkeit und Zeitsteuerung
 
----
+- **Ausgeblendet**: Die Kachel bleibt im Editor, wird aber nicht veröffentlicht.
+- **Zeitsteuerung**: Die Kachel erscheint auf der Seite ab „Einblenden ab“ und verschwindet ab „Ausblenden ab“. Der Status steht direkt an der Kachel im Editor.
 
-## Iframe-Kachel (für Formulare)
+Zeitgesteuerte Kacheln werden mitveröffentlicht und erst im Browser des Besuchers ein- oder ausgeblendet. Wer den Quelltext der Seite liest, sieht sie also schon vorher. Vertrauliches deshalb ausblenden statt zeitsteuern.
 
-Die Iframe-Kachel eignet sich für:
-- Anmeldeformulare (Google Forms, Typeform, etc.)
-- Kalender-Widgets
-- Karten (Google Maps)
+### Abschnitte und Trenner
 
-**Einstellungen:**
+- **Abschnitt** beginnt einen neuen Bereich der Seite mit eigenem Hintergrund (Farbe oder Bild). Ein Abschnitt lässt sich samt Inhalt ausblenden oder zeitsteuern.
+- **Trenner** schafft Abstand oder zieht eine Linie zwischen Kacheln.
 
-- **URL** - Die Einbettungs-URL des Formulars
-- **Anzeigemodus**:
-  - *Inline* - Formular direkt in der Kachel
-  - *Modal* - Formular öffnet sich in einem Popup
-- **Seitenverhältnis** - 16:9, 4:3, 1:1, 9:16
+## Kachel-Typen
 
----
+| Typ | Wofür |
+|---|---|
+| Infobox | Texte und Ankündigungen |
+| Download | Dateien zum Herunterladen (PDF, Word, Excel, PowerPoint, ZIP, max. 50 MB) |
+| Bild | Foto mit Lightbox oder Link (JPG, PNG, GIF, WebP, max. 5 MB) |
+| Link | Verweis auf eine andere Seite |
+| Iframe | Formulare oder Widgets (z.B. Google Forms), direkt in der Kachel oder als Popup |
+| Countdown | zählt bis zu einem Datum herunter, kann danach verschwinden |
+| Kontakt | Ansprechperson; Email und Telefon erscheinen erst auf Klick und sind so vor Spam-Robotern geschützt |
+| Zitat | Zitat oder Bibelvers mit Quelle |
+| Akkordeon | aufklappbare Bereiche, z.B. für FAQs |
+| Trenner, Abschnitt | Gliederung der Seite, siehe oben |
 
-## Kachel bearbeiten
+## Einstellungen
 
-1. Klicke auf **[]** bei der gewünschten Kachel
-2. Ändere die Felder
-3. Klicke **[Speichern]**
+**⚙️** in der Kopfleiste, oder ein Klick auf Header bzw. Footer im Editor:
 
----
+- **Seite**: Titel und Footer-Text
+- **Rechtliches**: Impressum und Datenschutz (siehe unten)
+- **Header-Bild**: Bild hochladen, entfernen und den sichtbaren Ausschnitt wählen
+- **Farben**: Hintergrund und drei Akzentfarben. Die Textfarbe auf farbigen Kacheln passt sich automatisch an.
+- **Layout**: optional schmales Layout mit eigenem Hintergrund (Farbe, Verlauf oder Bild)
+- **System-Mail** und **Admin-Benutzer**: Absender-Adresse, andere Admins einladen oder entfernen
 
-## Kachel duplizieren
+### Impressum und Datenschutz
 
-1. Klicke auf **[]** bei der gewünschten Kachel
-2. Eine Kopie wird erstellt (mit höherer Position)
-3. Bearbeite die Kopie nach Bedarf
+Beide Einträge lassen sich getrennt einstellen:
 
----
+- **Ausblenden**: kein Eintrag im Footer
+- **Externer Link**: verweist z.B. auf die Hauptwebsite
+- **Eigener Text**: öffnet sich als Fenster direkt auf der Seite. Erlaubt sind Absätze, Zeilenumbrüche, fett/kursiv, Listen und Links.
 
-## Kachel löschen
+Die Einträge sind zusätzlich unter `/impressum` und `/datenschutz` erreichbar. Beim ersten Eintrag schaltet sich die Anzeige im Footer automatisch ein.
 
-1. Klicke auf **[]**
-2. Bestätige die Löschung
+## Vorschau und Veröffentlichen
 
----
+- **👁️ Vorschau** öffnet die Seite mit dem aktuellen Stand in einem neuen Fenster.
+- **🚀 Veröffentlichen** erzeugt die öffentliche Seite. Vorher wird automatisch ein Backup angelegt.
 
-## Sortierung ändern
+Im Menü **Seite** in der Kopfleiste findest du:
 
-Die Kacheln werden nach der **Position**-Nummer sortiert (aufsteigend).
+- **Letzte Veröffentlichung zurücknehmen**: stellt den Stand vor dem letzten Veröffentlichen wieder her
+- **Backup-Verwaltung**: ältere Stände ansehen, exportieren oder wiederherstellen
 
-**Tipp:** Verwende Abstände von 10 (10, 20, 30...), dann kannst du später leicht Kacheln dazwischen einfügen (z.B. Position 15).
+## Sitzung
 
----
-
-## Seiten-Einstellungen
-
-Klicke auf **[ Settings]** um zu ändern:
-
-- **Seiten-Titel** - Erscheint im Header
-- **Header-Bild** - Großes Bild oben (oder keins)
-- **Header-Fokuspunkt** - Welcher Teil des Bildes sichtbar bleibt (z.B. "oben mitte")
-- **Hintergrundfarbe** - Farbe der Seite
-- **Akzentfarben** (4 Stück) - Für Buttons, Links und Farbschemata
-- **Footer-Text** - Text am Seitenende (mehrzeilig möglich)
-- **Rechtliches** - Impressum und Datenschutz als Link oder eigener Modal-Text
-
-### Rechtliches im Footer
-
-Im Bereich **Rechtliches** kannst du **Impressum** und **Datenschutz** unabhängig voneinander konfigurieren:
-
-- **Ausblenden** - Der Button erscheint nicht im Footer.
-- **Externer Link** - Verweist z.B. auf die Hauptdomain.
-- **Eigener Text im Modal** - Öffnet einen Vollbild-Dialog direkt auf der Seite.
-
-Die Einträge sind zusätzlich unter festen Pfaden erreichbar:
-
-- **/impressum**
-- **/datenschutz**
-
-Wenn ein Eintrag als **Modal-Text** konfiguriert ist, öffnet dieser Pfad direkt die Startseite mit geöffnetem Dialog. Bei **Externer Link** leitet derselbe Pfad automatisch an das hinterlegte Ziel weiter.
-
-Wenn du zum ersten Mal einen Rechtstext oder Link einträgst, aktiviert das System die Footer-Anzeige automatisch, damit dieser Schritt nicht vergessen wird.
-
-**Hinweis zu eigenem Text:** Erlaubt ist vereinfachtes HTML mit Absätzen, Zeilenumbrüchen, Hervorhebungen, Listen und Links.
-
----
-
-## Vorschau & Veröffentlichen
-
-- **[ Preview]** - Zeigt die Seite wie sie aussehen wird
-- **[ Publish]** - Generiert die finale index.html
-
-Die Preview aktualisiert sich automatisch wenn du Änderungen speicherst.
-
----
-
-## Session-Timeout
-
-Nach 1 Stunde wirst du automatisch abgemeldet.
-5 Minuten vorher erscheint ein Dialog:
-
-- **[Session verlängern]** - Weitere Stunde arbeiten
-- **[Abmelden]** - Sofort ausloggen
-
-Bei Aktivität (Speichern, Klicken) verlängert sich die Session automatisch.
-
----
+Nach einer Stunde ohne Aktivität wirst du abgemeldet. Jede Aktivität im Editor (Klicken, Tippen, Scrollen) verlängert die Sitzung. Die verbleibende Zeit steht in der Kopfleiste; fünf Minuten vor Ablauf erscheint ein Hinweis.
 
 ## Tipps
 
-- Lade Bilder in passender Größe hoch (max. 5MB)
-- Nutze aussagekräftige Dateinamen
-- Speichere regelmäßig
-- Prüfe die Vorschau vor dem Veröffentlichen
-- Bei Inaktivität: Session verlängern nicht vergessen!
-
----
-
-## Hilfe benötigt?
-
-Bei technischen Problemen wende dich an den Administrator.
+- Bilder vor dem Hochladen verkleinern; große Fotos machen die Seite langsam.
+- Vor dem Veröffentlichen kurz die Vorschau prüfen.
+- Bei technischen Problemen an den Administrator wenden.

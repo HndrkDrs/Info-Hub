@@ -1,10 +1,5 @@
 # Unit Tests
 
-Diese Struktur enthaelt isolierte Tests fuer reine Fach- und Helper-Logik ohne Dateisystem-, Session-, HTTP- oder Browser-Kontext.
+Isolierte Tests für reine Fach- und Helper-Logik, ohne Dateisystem, Session, HTTP oder Browser.
 
-Aktuell abgedeckt:
-
-- `test_media_path_helper.php`: Normalisierung und Validierung von Backend-Medienpfaden
-- `test_render_contract.php`: kanonische Render-Keys und Fehlerfaelle von `RenderContract`
-
-Neue Tests gehoeren hierhin, wenn sie gegen klar abgegrenzte Fachlogik laufen koennen, ohne `StorageService`, Session, HTTP-Request oder HTML-Ende-zu-Ende-Pfade mitzubenutzen.
+Ein Test gehört hierhin, wenn er ohne `StorageService`, Session und HTML-Ende-zu-Ende-Pfade auskommt. Jeder Test wird in `tests/manifest.php` mit der Suite `unit` registriert und läuft mit `php tests/run.php --suite=unit`.

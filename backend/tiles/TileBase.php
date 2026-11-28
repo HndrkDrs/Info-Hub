@@ -7,7 +7,7 @@
  * 2. Von TileBase erben
  * 3. Abstrakte Methoden implementieren
  * 4. Optional: XyzTile.css und/oder XyzTile.js erstellen
- * 5. Fertig! Auto-Import durch _registry.php
+ * 5. Fertig! TileRegistry findet die Klasse automatisch (Typ = Klassenname ohne "Tile", klein)
  * 
  * MODULARE CSS/JS:
  * - Lege XyzTile.css neben XyzTile.php für tile-spezifisches CSS
