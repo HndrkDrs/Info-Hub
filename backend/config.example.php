@@ -41,11 +41,14 @@ define('SESSION_WARNING_BEFORE', 300);
 // Login-Code Gültigkeit in Sekunden (Standard: 15 Minuten)
 define('LOGIN_CODE_EXPIRY', 900);
 
-// Maximale Login-Versuche vor Sperre
+// Maximale Fehlversuche je Code und je Client-IP vor Sperre
 define('MAX_LOGIN_ATTEMPTS', 3);
 
-// Sperrdauer nach zu vielen Versuchen in Sekunden (Standard: 10 Minuten)
+// Sperrdauer der Client-IP nach zu vielen Fehlversuchen in Sekunden (Standard: 10 Minuten)
 define('LOGIN_LOCKOUT_DURATION', 600);
+
+// Maximale Login-Code-Mails je Admin-Adresse innerhalb von LOGIN_CODE_EXPIRY
+define('MAX_LOGIN_CODE_REQUESTS', 5);
 
 // Admin-Einladung Gültigkeit in Sekunden (Standard: 1 Stunde)
 // Security: Beide Admins sollten gleichzeitig am Rechner sein

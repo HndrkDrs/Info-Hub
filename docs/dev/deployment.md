@@ -225,6 +225,7 @@ Info-Hub unterstützt mehrere Administratoren. Der erste Admin wird beim Setup f
 - Beide Admins sollten gleichzeitig am Rechner sein
 - Abgelaufene Einladungen werden automatisch bereinigt
 - Jeder Admin meldet sich per eigenem Email-Code an (keine geteilten Zugänge)
+- Login-Sperre: 3 Fehlversuche je Client-IP (`REMOTE_ADDR`) sperren für 10 Minuten, höchstens 5 Code-Mails je Adresse in 15 Minuten (`MAX_LOGIN_ATTEMPTS`, `LOGIN_LOCKOUT_DURATION`, `MAX_LOGIN_CODE_REQUESTS`). Hinter einem Reverse-Proxy teilen sich alle Besucher dieselbe IP; dann gilt die Sperre für alle.
 - Admins und Einladungen liegen in `backend/data/auth.json`, getrennt von `settings.json`. Backups enthalten sie nicht, ein Restore setzt also keine Zugänge zurück. Ältere Installationen werden beim ersten Login automatisch migriert.
 - **Rollback auf eine Version vor dieser Trennung:** vorher den Inhalt von `auth.json` als `"auth"`-Block zurück in `settings.json` kopieren, sonst findet die alte Version keine Admins.
 

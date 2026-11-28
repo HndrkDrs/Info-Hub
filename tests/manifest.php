@@ -79,6 +79,13 @@ return [
         'suites' => ['contracts', 'auth', 'service', 'integration'],
     ],
     [
+        'id' => 'login-throttle',
+        'path' => __DIR__ . '/integration/test_login_throttle.php',
+        'label' => 'Login throttle',
+        'description' => 'Prueft sessionuebergreifende Sperre je IP, Code-Limit je Adresse, Zeitfenster und gehashte Schluessel.',
+        'suites' => ['integration', 'auth', 'security', 'service'],
+    ],
+    [
         'id' => 'auth-storage',
         'path' => __DIR__ . '/integration/test_auth_storage.php',
         'label' => 'Auth storage',

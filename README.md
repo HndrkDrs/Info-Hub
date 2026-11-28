@@ -187,7 +187,7 @@ Info-Hub/
 | Email-Code-Auth | ✅ |
 | Session-Timeout | ✅ 1 Stunde |
 | Session-Regeneration | ✅ Nach Login |
-| Rate-Limiting | ✅ 3 Versuche → 10 Min Sperre |
+| Rate-Limiting | ✅ 3 Fehlversuche je IP → 10 Min Sperre (sessionübergreifend), max. 5 Code-Mails je Adresse / 15 Min |
 | CSRF-Token | ✅ Alle POST-Requests |
 | Upload-Validierung | ✅ Extension + MIME |
 | XSS-Schutz | ✅ htmlspecialchars() |

@@ -19,26 +19,30 @@
 require_once __DIR__ . '/LogService.php';
 require_once __DIR__ . '/StorageService.php';
 require_once __DIR__ . '/SecurityHelper.php';
+require_once __DIR__ . '/LoginThrottle.php';
 
 class AuthService {
-    
+
     // Werte aus config.php (mit Fallbacks)
     private int $codeExpiry;
     private int $sessionExpiry;
     private int $maxAttempts;
-    private int $lockoutTime;
     private int $warningBefore;
     private int $inviteExpiry;
-    
+
     private StorageService $settingsStorage;
     private StorageService $authStorage;
+    private LoginThrottle $throttle;
 
-    public function __construct(?StorageService $settingsStorage = null, ?StorageService $authStorage = null) {
+    public function __construct(
+        ?StorageService $settingsStorage = null,
+        ?StorageService $authStorage = null,
+        ?LoginThrottle $throttle = null
+    ) {
         // Werte aus config.php laden (mit Fallbacks)
         $this->codeExpiry = defined('LOGIN_CODE_EXPIRY') ? constant('LOGIN_CODE_EXPIRY') : 900;
         $this->sessionExpiry = defined('SESSION_TIMEOUT') ? constant('SESSION_TIMEOUT') : 3600;
         $this->maxAttempts = defined('MAX_LOGIN_ATTEMPTS') ? constant('MAX_LOGIN_ATTEMPTS') : 3;
-        $this->lockoutTime = defined('LOGIN_LOCKOUT_DURATION') ? constant('LOGIN_LOCKOUT_DURATION') : 600;
         $this->warningBefore = defined('SESSION_WARNING_BEFORE') ? constant('SESSION_WARNING_BEFORE') : 300;
         $this->inviteExpiry = defined('ADMIN_INVITE_EXPIRY') ? constant('ADMIN_INVITE_EXPIRY') : 3600;
         
@@ -48,7 +52,6 @@ class AuthService {
                 'sessionExpiry' => $this->sessionExpiry,
                 'codeExpiry' => $this->codeExpiry,
                 'maxAttempts' => $this->maxAttempts,
-                'lockoutTime' => $this->lockoutTime,
                 'warningBefore' => $this->warningBefore,
                 'SESSION_TIMEOUT_defined' => defined('SESSION_TIMEOUT'),
                 'SESSION_TIMEOUT_value' => defined('SESSION_TIMEOUT') ? constant('SESSION_TIMEOUT') : 'not defined'
@@ -57,6 +60,7 @@ class AuthService {
         
         $this->settingsStorage = $settingsStorage ?? new StorageService('settings.json');
         $this->authStorage = $authStorage ?? new StorageService('auth.json');
+        $this->throttle = $throttle ?? LoginThrottle::fromConfig();
         $this->ensureSession();
     }
 
@@ -171,6 +175,11 @@ class AuthService {
      * @return array ['success' => bool, 'message' => string]
      */
     public function sendCode(string $email): array {
+        $lockMessage = $this->getLockMessage($this->getClientIp());
+        if ($lockMessage !== null) {
+            return ['success' => false, 'message' => $lockMessage];
+        }
+
         $auth = $this->loadAuth();
         $email = $this->normalizeEmail($email);
         $adminEmails = $auth['emails'] ?? [];
@@ -199,7 +208,13 @@ class AuthService {
             // Gleiche Antwort für Security (kein Hinweis ob Email existiert)
             return ['success' => true, 'message' => 'Falls die Email korrekt ist, wurde ein Code versendet'];
         }
-        
+
+        if (!$this->throttle->allowCodeRequest($email)) {
+            LogService::warning('AuthService', 'Login code request limit reached', ['email' => $email]);
+            // Gleiche Antwort wie oben, damit das Limit nicht verraet, ob die Adresse ein Admin ist
+            return ['success' => true, 'message' => 'Falls die Email korrekt ist, wurde ein Code versendet'];
+        }
+
         // Code generieren
         $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         
@@ -250,41 +265,47 @@ class AuthService {
      * @return array ['success' => bool, 'message' => string]
      */
     public function verifyCode(string $inputCode): array {
-        // Rate Limiting prüfen
-        if ($this->isLockedOut()) {
-            $remaining = $_SESSION['auth_lockout'] - time();
-            LogService::warning('AuthService', 'Account locked out', ['remaining' => $remaining]);
-            return [
-                'success' => false, 
-                'message' => "Zu viele Versuche. Bitte warte " . ceil($remaining / 60) . " Minuten."
-            ];
+        // Rate Limiting (sessionuebergreifend je Client-IP)
+        $clientIp = $this->getClientIp();
+        $lockMessage = $this->getLockMessage($clientIp);
+        if ($lockMessage !== null) {
+            LogService::warning('AuthService', 'Login attempt while locked out');
+            return ['success' => false, 'message' => $lockMessage];
         }
-        
+
         // Code vorhanden?
         if (!isset($_SESSION['auth_code'])) {
             return ['success' => false, 'message' => 'Kein Code angefordert'];
         }
-        
+
         // Code abgelaufen?
         if (time() > $_SESSION['auth_code_expires']) {
             unset($_SESSION['auth_code'], $_SESSION['auth_code_expires']);
             return ['success' => false, 'message' => 'Code ist abgelaufen'];
         }
-        
+
         // Code vergleichen
-        $inputCode = trim($inputCode);
-        if ($inputCode !== $_SESSION['auth_code']) {
+        if (!hash_equals((string) $_SESSION['auth_code'], trim($inputCode))) {
             $_SESSION['auth_attempts'] = ($_SESSION['auth_attempts'] ?? 0) + 1;
-            
-            if ($_SESSION['auth_attempts'] >= $this->maxAttempts) {
-                $_SESSION['auth_lockout'] = time() + $this->lockoutTime;
-                LogService::warning('AuthService', 'Account locked after max attempts');
+            $codeAttemptsLeft = $this->maxAttempts - $_SESSION['auth_attempts'];
+            $ipAttemptsLeft = $this->throttle->registerFailure($clientIp);
+
+            if ($ipAttemptsLeft === 0) {
+                unset($_SESSION['auth_code'], $_SESSION['auth_code_expires']);
+                LogService::warning('AuthService', 'Login locked after max failed attempts');
+                return ['success' => false, 'message' => (string) $this->getLockMessage($clientIp)];
             }
-            
-            $remaining = $this->maxAttempts - $_SESSION['auth_attempts'] + 1;
+
+            if ($codeAttemptsLeft <= 0) {
+                // Ein Code erlaubt nur begrenzt viele Versuche, auch ueber wechselnde IPs hinweg.
+                unset($_SESSION['auth_code'], $_SESSION['auth_code_expires']);
+                return ['success' => false, 'message' => 'Zu viele Fehlversuche für diesen Code. Bitte fordere einen neuen Code an.'];
+            }
+
+            $remaining = min($codeAttemptsLeft, $ipAttemptsLeft);
             return [
-                'success' => false, 
-                'message' => "Falscher Code. Noch $remaining Versuche."
+                'success' => false,
+                'message' => 'Falscher Code. Noch ' . $remaining . ($remaining === 1 ? ' Versuch.' : ' Versuche.')
             ];
         }
 
@@ -324,7 +345,8 @@ class AuthService {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         
         unset($_SESSION['auth_code'], $_SESSION['auth_code_expires'], $_SESSION['auth_attempts'], $_SESSION['auth_pending_email']);
-        
+        $this->throttle->clearFailures($clientIp);
+
         LogService::success('AuthService', 'User authenticated', [
             'email' => $_SESSION['auth_email'] ?? 'unknown'
         ]);
@@ -359,20 +381,24 @@ class AuthService {
     }
     
     /**
-     * Prüft ob Account gesperrt ist
+     * Sperrmeldung fuer die Client-IP oder null, falls nicht gesperrt.
      */
-    private function isLockedOut(): bool {
-        if (!isset($_SESSION['auth_lockout'])) {
-            return false;
+    private function getLockMessage(string $clientIp): ?string {
+        $seconds = $this->throttle->lockedSeconds($clientIp);
+        if ($seconds <= 0) {
+            return null;
         }
-        
-        if (time() >= $_SESSION['auth_lockout']) {
-            unset($_SESSION['auth_lockout']);
-            $_SESSION['auth_attempts'] = 0;
-            return false;
-        }
-        
-        return true;
+
+        $minutes = (int) ceil($seconds / 60);
+        return 'Zu viele Versuche. Bitte warte ' . $minutes . ($minutes === 1 ? ' Minute.' : ' Minuten.');
+    }
+
+    /**
+     * Client-IP fuer das Rate Limiting. Bewusst REMOTE_ADDR: Forwarded-Header sind faelschbar.
+     */
+    private function getClientIp(): string {
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+        return is_string($ip) && $ip !== '' ? $ip : 'unknown';
     }
     
     /**
