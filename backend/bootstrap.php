@@ -60,6 +60,24 @@ if (file_exists($bootstrapConfigPath)) {
     }
 }
 
+require_once $bootstrapBackendRoot . '/core/SecurityHelper.php';
+
+// Session-Cookie haerten, bevor irgendein Entry-Point oder Service die Session startet.
+// Werte aus config.php (z.B. SameSite=Strict) bleiben erhalten; ergaenzt wird nur, was fehlt.
+// SameSite=Lax als Minimum verhindert, dass Cross-Site-POSTs die Admin-Session mitsenden.
+if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+    ini_set('session.use_strict_mode', '1');
+    $bootstrapCookieParams = session_get_cookie_params();
+    session_set_cookie_params([
+        'lifetime' => $bootstrapCookieParams['lifetime'],
+        'path' => $bootstrapCookieParams['path'],
+        'domain' => $bootstrapCookieParams['domain'],
+        'secure' => $bootstrapCookieParams['secure'] || SecurityHelper::isHttps(),
+        'httponly' => true,
+        'samesite' => ($bootstrapCookieParams['samesite'] ?? '') !== '' ? $bootstrapCookieParams['samesite'] : 'Lax',
+    ]);
+}
+
 if ($bootstrapStartSession && session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -89,6 +107,7 @@ unset(
     $bootstrapConfigLoaded,
     $bootstrapConfigPath,
     $bootstrapContainer,
+    $bootstrapCookieParams,
     $bootstrapMode,
     $bootstrapRelativePath,
     $bootstrapServiceMap,

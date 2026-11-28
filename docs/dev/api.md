@@ -6,13 +6,12 @@
 
 Alle API-Requests laufen ueber `backend/api/endpoints.php` und den Parameter `action`.
 
-Der kanonische Editor ist `backend/v2/editor.php`; Classic bleibt nur als Legacy-/Wartungspfad bestehen.
+## Authentifizierung, HTTP-Methode und CSRF
 
-## Authentifizierung und CSRF
+Alle Actions erfordern eine gueltige Session.
 
-Alle Actions in `endpoints.php` erfordern eine gueltige Session.
-
-Schreibende Requests (`POST` ausser reine GET-Actions) brauchen zusaetzlich ein gueltiges CSRF-Token.
+- Lesende Actions (unten mit `GET` markiert) sind per GET oder POST erlaubt und brauchen kein CSRF-Token.
+- Alle anderen Actions verlangen `POST` **und** ein gueltiges CSRF-Token. Ein GET-Aufruf wird mit `405` abgelehnt, damit sich z.B. `generate` nicht per Link ausloesen laesst.
 
 Moegliche Uebergabeformen:
 
@@ -35,6 +34,7 @@ Typische Fehlercodes:
 |-------------|-----------|
 | 401 | Nicht authentifiziert |
 | 403 | Ungueltiges CSRF-Token |
+| 405 | Schreibende Action ohne POST |
 | 400 | Ungueltige Anfrage / Validierungsfehler |
 | 404 | Ressource nicht gefunden |
 | 500 | Interner Fehler |
@@ -183,9 +183,9 @@ Liefert die aktuelle Vorschau direkt als HTML.
 
 Setzt die Session-Zeit zurueck.
 
-### POST `?action=check_permissions`
+### GET `?action=check_permissions`
 
-Liefert eine Diagnose der Schreibrechte fuer Medien-Verzeichnisse.
+Liefert eine Diagnose der Schreibrechte fuer alle Laufzeit-Verzeichnisse (data, logs, archive, media).
 
 ## Login-Flow
 

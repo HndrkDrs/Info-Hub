@@ -107,6 +107,13 @@ return [
         'suites' => ['contracts', 'api', 'system', 'integration'],
     ],
     [
+        'id' => 'api-request-guards',
+        'path' => __DIR__ . '/integration/test_api_request_guards.php',
+        'label' => 'API request guards',
+        'description' => 'Prueft Auth-, POST- und CSRF-Pflicht in endpoints.php sowie die Session-Cookie-Haertung.',
+        'suites' => ['contracts', 'api', 'security', 'integration'],
+    ],
+    [
         'id' => 'tile-crud-endpoints',
         'path' => __DIR__ . '/integration/test_tile_crud_endpoints.php',
         'label' => 'Tile CRUD endpoints contract',
@@ -140,6 +147,13 @@ return [
         'label' => 'Legal text sanitizer unit',
         'description' => 'Prueft UTF-8-Erhalt, Idempotenz und XSS-Filter von SecurityHelper::sanitizeLegalText().',
         'suites' => ['unit', 'security', 'settings'],
+    ],
+    [
+        'id' => 'unit-api-error-handler',
+        'path' => __DIR__ . '/unit/test_api_error_handler.php',
+        'label' => 'API error handler unit',
+        'description' => 'Prueft, dass Warnungen abbrechen, Notices/Deprecations nur geloggt und @-Unterdrueckungen respektiert werden.',
+        'suites' => ['unit', 'api'],
     ],
     [
         'id' => 'unit-render-contract',
