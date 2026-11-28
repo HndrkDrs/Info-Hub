@@ -135,6 +135,13 @@ return [
         'suites' => ['unit', 'service', 'media'],
     ],
     [
+        'id' => 'unit-legal-text-sanitizer',
+        'path' => __DIR__ . '/unit/test_legal_text_sanitizer.php',
+        'label' => 'Legal text sanitizer unit',
+        'description' => 'Prueft UTF-8-Erhalt, Idempotenz und XSS-Filter von SecurityHelper::sanitizeLegalText().',
+        'suites' => ['unit', 'security', 'settings'],
+    ],
+    [
         'id' => 'unit-render-contract',
         'path' => __DIR__ . '/unit/test_render_contract.php',
         'label' => 'RenderContract unit',
