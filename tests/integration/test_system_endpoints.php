@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/sandbox.php';
+TestSandbox::ensure();
+
 require_once __DIR__ . '/../../backend/config.php';
 require_once __DIR__ . '/../../backend/core/LogService.php';
 require_once __DIR__ . '/../../backend/core/SecurityHelper.php';

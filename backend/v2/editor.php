@@ -103,8 +103,9 @@ $headerFocusPoint = htmlspecialchars($settings['site']['headerFocusPoint'] ?? 'c
 $securityBadgeMarkup = SecurityHelper::renderSecurityBadge();
 
 // Generierte Seite Info
-$indexExists = file_exists(__DIR__ . '/../../index.html');
-$lastGenerated = $indexExists ? filemtime(__DIR__ . '/../../index.html') : null;
+$indexFile = RuntimePaths::indexFile();
+$indexExists = file_exists($indexFile);
+$lastGenerated = $indexExists ? filemtime($indexFile) : null;
 ?>
 <!DOCTYPE html>
 <html lang="de">

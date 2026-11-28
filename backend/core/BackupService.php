@@ -11,6 +11,7 @@ require_once __DIR__ . '/FileSystemService.php';
 require_once __DIR__ . '/StorageService.php';
 require_once __DIR__ . '/GeneratorService.php';
 require_once __DIR__ . '/MediaPathHelper.php';
+require_once __DIR__ . '/RuntimePaths.php';
 
 class BackupService {
 
@@ -33,7 +34,7 @@ class BackupService {
         ?FileSystemService $fileSystem = null,
         ?string $backendRoot = null
     ) {
-        $resolvedBackendRoot = $backendRoot ?? (__DIR__ . '/..');
+        $resolvedBackendRoot = $backendRoot ?? RuntimePaths::backend();
         $this->backendRoot = str_replace('\\', '/', realpath($resolvedBackendRoot) ?: $resolvedBackendRoot);
         $this->projectRoot = str_replace('\\', '/', realpath($this->backendRoot . '/..') ?: dirname($this->backendRoot));
         $this->archiveDir = $this->backendRoot . '/archive';

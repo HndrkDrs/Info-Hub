@@ -16,6 +16,9 @@
  * 10. v2 editor page loads without PHP errors
  */
 
+require_once dirname(__DIR__) . '/sandbox.php';
+TestSandbox::ensure();
+
 // Bootstrap
 require_once __DIR__ . '/../../backend/config.php';
 require_once __DIR__ . '/../../backend/core/LogService.php';

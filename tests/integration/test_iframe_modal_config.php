@@ -3,6 +3,9 @@
  * Test: Iframe modal config contracts (rendered data attributes + CSS/JS precedence hooks).
  */
 
+require_once dirname(__DIR__) . '/sandbox.php';
+TestSandbox::ensure();
+
 require_once __DIR__ . '/../../backend/config.php';
 require_once __DIR__ . '/../../backend/core/LogService.php';
 require_once __DIR__ . '/../../backend/tiles/TileBase.php';

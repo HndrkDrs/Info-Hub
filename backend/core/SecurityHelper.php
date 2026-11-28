@@ -9,6 +9,8 @@
  * Statische Methoden prüfen mit defined() für Robustheit.
  */
 
+require_once __DIR__ . '/RuntimePaths.php';
+
 class SecurityHelper {
 
     private const LEGAL_TEXT_ALLOWED_TAGS = ['p', 'br', 'strong', 'em', 'b', 'i', 'ul', 'ol', 'li', 'a'];
@@ -420,24 +422,16 @@ class SecurityHelper {
         $issues = [];
         $recommendations = [];
         
-        $dirs = [
-            __DIR__ . '/../media/images',
-            __DIR__ . '/../media/downloads',
-            __DIR__ . '/../media/header',
-            __DIR__ . '/../media/backgrounds',
-            __DIR__ . '/../data',
-            __DIR__ . '/../logs',
-            __DIR__ . '/../archive'
-        ];
-        
-        foreach ($dirs as $dir) {
+        $backendPrefix = RuntimePaths::backend() . '/';
+
+        foreach (RuntimePaths::writableDirectories() as $dir) {
             $isDir = is_dir($dir);
             $isReadable = is_readable($dir);
             $isWritable = is_writable($dir);
-            
+
             if (!$isDir || !$isReadable || !$isWritable) {
                 $issues[] = [
-                    'dir' => str_replace(__DIR__ . '/../', '', $dir),
+                    'dir' => str_replace($backendPrefix, '', $dir),
                     'exists' => $isDir,
                     'readable' => $isReadable,
                     'writable' => $isWritable

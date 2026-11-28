@@ -10,6 +10,7 @@
 
 require_once __DIR__ . '/LogService.php';
 require_once __DIR__ . '/FileSystemService.php';
+require_once __DIR__ . '/RuntimePaths.php';
 
 class UploadService {
     
@@ -23,11 +24,11 @@ class UploadService {
     private int $maxImageSize;
     private int $maxDownloadSize;
     private FileSystemService $fileSystem;
-    
-    private const MEDIA_PATH = __DIR__ . '/../media/';
-    
+    private string $mediaPath;
+
     public function __construct(?FileSystemService $fileSystem = null) {
         $this->fileSystem = $fileSystem ?? new FileSystemService();
+        $this->mediaPath = RuntimePaths::media() . '/';
 
         // Werte aus config.php laden (mit Fallbacks)
         $this->maxImageSize = defined('MAX_IMAGE_SIZE') ? constant('MAX_IMAGE_SIZE') : 5 * 1024 * 1024;
@@ -65,7 +66,7 @@ class UploadService {
             return $result;
         }
 
-        $absolutePath = self::MEDIA_PATH . 'header/' . $result['filename'];
+        $absolutePath = $this->mediaPath . 'header/' . $result['filename'];
         $derivatives = $this->createHeaderDerivatives($absolutePath);
 
         if (!empty($derivatives)) {
@@ -356,7 +357,7 @@ class UploadService {
         $filename = $basename . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
         
         // 6. Zielverzeichnis
-        $targetDir = self::MEDIA_PATH . $type . '/';
+        $targetDir = $this->mediaPath . $type . '/';
         if (!$this->fileSystem->isDirectory($targetDir)) {
             try {
                 $this->fileSystem->ensureDirectory($targetDir, 0777);
@@ -424,7 +425,7 @@ class UploadService {
      */
     public function listFiles(string $type): array {
         $type = $this->normalizeMediaType($type);
-        $dir = self::MEDIA_PATH . $type . '/';
+        $dir = $this->mediaPath . $type . '/';
         if (!$this->fileSystem->isDirectory($dir)) {
             return [];
         }
@@ -455,7 +456,7 @@ class UploadService {
         $type = $target['type'];
         $filename = $target['filename'];
 
-        $filepath = self::MEDIA_PATH . $type . '/' . $filename;
+        $filepath = $this->mediaPath . $type . '/' . $filename;
         
         if ($this->fileSystem->exists($filepath) && $this->fileSystem->isFile($filepath)) {
             if ($this->fileSystem->deleteFileIfExists($filepath)) {

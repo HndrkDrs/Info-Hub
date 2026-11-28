@@ -3,6 +3,9 @@
  * Test: v2 editor.php renders without PHP errors
  */
 
+require_once dirname(__DIR__) . '/sandbox.php';
+TestSandbox::ensure();
+
 // Fake session BEFORE config.php sessions settings
 @session_start();
 $_SESSION['authenticated'] = true;

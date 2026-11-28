@@ -1,5 +1,8 @@
 <?php
 
+require_once dirname(__DIR__) . '/sandbox.php';
+TestSandbox::ensure();
+
 require_once __DIR__ . '/../../backend/config.php';
 require_once __DIR__ . '/../../backend/core/BackupService.php';
 require_once __DIR__ . '/../../backend/core/GeneratorService.php';
@@ -25,9 +28,15 @@ $service = new BackupService(
     new FileSystemService()
 );
 
-$indexPath = __DIR__ . '/../index.html';
-$tilesPath = __DIR__ . '/../../backend/data/tiles.json';
-$settingsPath = __DIR__ . '/../../backend/data/settings.json';
+$indexPath = RuntimePaths::indexFile();
+$tilesPath = RuntimePaths::data() . '/tiles.json';
+$settingsPath = RuntimePaths::data() . '/settings.json';
+
+// Ohne veroeffentlichte Seite waere der index.html-Vergleich unten wirkungslos (null === null).
+if (!file_exists($indexPath)) {
+    backupAssert((new GeneratorService())->generate()['success'] ?? false, 'Initial publish for test fixture failed');
+}
+backupAssert(file_exists($indexPath), 'index.html fixture is missing');
 
 $beforeHashes = [
     'index' => backupHash($indexPath),
@@ -44,6 +53,7 @@ backupAssert(in_array($snapshot['id'], $listedIds, true), 'Snapshot is not visib
 $previewHtml = $service->getPreviewHtml($snapshot['id']);
 backupAssert(strpos($previewHtml, '<base href="../../">') !== false, 'Preview HTML does not inject a base tag');
 
+backupAssert(class_exists('ZipArchive'), 'Voraussetzung fehlt: PHP-Extension zip (ZipArchive) ist nicht aktiv');
 $export = $service->createExportArchive($snapshot['id']);
 backupAssert(is_array($export) && !empty($export['path']) && file_exists($export['path']), 'ZIP export was not created');
 @unlink($export['path']);

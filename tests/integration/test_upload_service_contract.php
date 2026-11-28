@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/sandbox.php';
+TestSandbox::ensure();
+
 require_once __DIR__ . '/../../backend/config.php';
 require_once __DIR__ . '/../../backend/core/LogService.php';
 require_once __DIR__ . '/../../backend/core/FileSystemService.php';
@@ -12,11 +15,16 @@ function uploadCheck(string $name, bool $condition): bool {
     return $condition;
 }
 
+if (!function_exists('finfo_open')) {
+    echo "  ❌ Voraussetzung fehlt: PHP-Extension fileinfo ist nicht aktiv\n";
+    exit(1);
+}
+
 $service = new UploadService(new FileSystemService());
 $serviceSource = file_get_contents(__DIR__ . '/../../backend/core/UploadService.php');
 $tempFile = tempnam(sys_get_temp_dir(), 'ihub_upload_');
 $fixtureName = 'contract_fixture_' . bin2hex(random_bytes(4)) . '.txt';
-$fixturePath = __DIR__ . '/../../backend/media/images/' . $fixtureName;
+$fixturePath = RuntimePaths::media() . '/images/' . $fixtureName;
 $checks = [];
 
 try {

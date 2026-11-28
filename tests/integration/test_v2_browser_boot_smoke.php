@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/sandbox.php';
+TestSandbox::ensure();
+
 $root = dirname(__DIR__, 2);
 
 echo "=== V2 BROWSER BOOT SMOKE TEST ===\n\n";
@@ -9,8 +12,25 @@ echo "=== V2 BROWSER BOOT SMOKE TEST ===\n\n";
 $server = null;
 $baseUrl = '';
 
+// Fixture: eine Kachel, damit der Canvas etwas rendert (Sandbox startet leer).
+file_put_contents(RuntimePaths::data() . '/tiles.json', json_encode([[
+    'id' => 'tile_browser_smoke',
+    'type' => 'infobox',
+    'position' => 10,
+    'size' => 'medium',
+    'style' => 'card',
+    'colorScheme' => 'default',
+    'data' => ['title' => 'Browser Smoke', 'showTitle' => true, 'description' => 'Fixture'],
+]], JSON_PRETTY_PRINT));
+
 try {
-    $baseUrl = detectOrStartServer($root, $server);
+    // Immer ein eigener Server: er erbt die Sandbox (INFOHUB_RUNTIME_ROOT) statt echte Daten zu nutzen.
+    $port = findAvailablePort(8011, 8025);
+    $server = startPhpServer($root, $port);
+    // Shutdown-Funktion statt finally: exit() ueberspringt finally-Bloecke, dann bliebe php -S verwaist
+    // und haelt unter Windows die Ausgabe-Pipe des Test-Runners offen.
+    register_shutdown_function('stopPhpServer', $server);
+    $baseUrl = "http://127.0.0.1:{$port}";
     waitForServer($baseUrl . '/tests/browser/v2_boot_smoke.php');
 
     $browserBinary = findHeadlessBrowserBinary();
@@ -67,8 +87,9 @@ try {
 
     echo "\n" . ($allPass ? '🎉 ALL CHECKS PASSED!' : '⚠️ SOME CHECKS FAILED!') . "\n";
     exit($allPass ? 0 : 1);
-} finally {
-    stopPhpServer($server);
+} catch (Throwable $e) {
+    echo '  ❌ ' . $e->getMessage() . "\n";
+    exit(1);
 }
 
 function findAvailablePort(int $start, int $end): int {
@@ -95,7 +116,8 @@ function startPhpServer(string $root, int $port) {
         . ' -S 127.0.0.1:' . $port
         . ' -t ' . escapeshellarg($root);
 
-    $process = proc_open($command, $descriptorSpec, $pipes, $root);
+    // bypass_shell: sonst beendet proc_terminate() unter Windows nur cmd.exe und php -S bleibt verwaist.
+    $process = proc_open($command, $descriptorSpec, $pipes, $root, null, ['bypass_shell' => true]);
     if (!is_resource($process)) {
         throw new RuntimeException('PHP Built-in Server konnte nicht gestartet werden.');
     }
@@ -113,29 +135,6 @@ function stopPhpServer($process): void {
     if (is_resource($process)) {
         @proc_terminate($process);
     }
-}
-
-function detectOrStartServer(string $root, &$server): string {
-    foreach (['http://127.0.0.1:8000', 'http://localhost:8000'] as $baseUrl) {
-        if (isServerReachable($baseUrl . '/tests/browser/v2_boot_smoke.php')) {
-            return $baseUrl;
-        }
-    }
-
-    $port = findAvailablePort(8011, 8025);
-    $server = startPhpServer($root, $port);
-    return "http://127.0.0.1:{$port}";
-}
-
-function isServerReachable(string $url): bool {
-    $context = stream_context_create([
-        'http' => [
-            'timeout' => 1,
-        ],
-    ]);
-
-    $body = @file_get_contents($url, false, $context);
-    return is_string($body) && $body !== '';
 }
 
 function waitForServer(string $url): void {
@@ -178,14 +177,49 @@ function findHeadlessBrowserBinary(): string {
     throw new RuntimeException('Kein headless Browser gefunden. Setze INFO_HUB_BROWSER_BIN auf Edge oder Chrome.');
 }
 
-function dumpDomWithBrowser(string $browserBinary, string $url): string {
-    $command = escapeshellarg($browserBinary)
-        . ' --headless --disable-gpu --virtual-time-budget=4000 --dump-dom '
-        . escapeshellarg($url)
-        . ' 2>&1';
+function dumpDomWithBrowser(string $browserBinary, string $url, int $timeoutSeconds = 60): string {
+    // Eigenes Profil: sonst kann sich der Headless-Browser an eine laufende Browser-Instanz haengen.
+    $profileDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'infohub-browser-' . bin2hex(random_bytes(4));
+    $outputFile = tempnam(sys_get_temp_dir(), 'infohub-dom-');
 
-    $output = shell_exec($command);
-    if (!is_string($output) || trim($output) === '') {
+    $command = escapeshellarg($browserBinary)
+        . ' --headless --disable-gpu --no-first-run --no-default-browser-check'
+        // Edge startet sich unter Windows sonst ueber eine Kompatibilitaetsschicht neu und verliert stdout.
+        . ' --edge-skip-compat-layer-relaunch'
+        . ' --user-data-dir=' . escapeshellarg($profileDir)
+        . ' --virtual-time-budget=4000 --dump-dom '
+        . escapeshellarg($url);
+
+    $process = proc_open($command, [
+        0 => ['pipe', 'r'],
+        1 => ['file', $outputFile, 'w'],
+        2 => ['file', $outputFile . '.err', 'w'],
+    ], $pipes, null, null, ['bypass_shell' => true]);
+
+    if (!is_resource($process)) {
+        throw new RuntimeException('Headless-Browser konnte nicht gestartet werden.');
+    }
+    fclose($pipes[0]);
+
+    $deadline = microtime(true) + $timeoutSeconds;
+    while (proc_get_status($process)['running'] && microtime(true) < $deadline) {
+        usleep(200000);
+    }
+    $timedOut = proc_get_status($process)['running'];
+    if ($timedOut) {
+        proc_terminate($process);
+    }
+    proc_close($process);
+
+    $output = (string) @file_get_contents($outputFile);
+    @unlink($outputFile);
+    @unlink($outputFile . '.err');
+    removeDirectory($profileDir);
+
+    if ($timedOut) {
+        throw new RuntimeException("Headless-Browser hat nach {$timeoutSeconds}s nicht geantwortet.");
+    }
+    if (trim($output) === '') {
         throw new RuntimeException('Headless-Browser lieferte keinen DOM-Output zurück.');
     }
 
@@ -197,6 +231,21 @@ function dumpDomWithBrowser(string $browserBinary, string $url): string {
     }
 
     return $output;
+}
+
+function removeDirectory(string $dir): void {
+    if (!is_dir($dir)) {
+        return;
+    }
+
+    $items = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+    foreach ($items as $item) {
+        $item->isDir() ? @rmdir($item->getPathname()) : @unlink($item->getPathname());
+    }
+    @rmdir($dir);
 }
 
 function containsCsvValues(string $csv, array $expectedValues): bool {

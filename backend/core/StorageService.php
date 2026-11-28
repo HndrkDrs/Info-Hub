@@ -7,17 +7,19 @@
  */
 
 require_once __DIR__ . '/LogService.php';
+require_once __DIR__ . '/RuntimePaths.php';
 
 class StorageService {
-    
+
     private string $filePath;
     private string $dataDir;
-    
+
     /**
      * @param string $filename Name der JSON-Datei (z.B. 'tiles.json')
+     * @param string|null $dataDir Datenverzeichnis, Standard: RuntimePaths::data()
      */
-    public function __construct(string $filename) {
-        $this->dataDir = __DIR__ . '/../data/';
+    public function __construct(string $filename, ?string $dataDir = null) {
+        $this->dataDir = rtrim(str_replace('\\', '/', $dataDir ?? RuntimePaths::data()), '/') . '/';
         $this->filePath = $this->dataDir . $filename;
         $this->ensureDataDir();
     }
@@ -100,35 +102,6 @@ class StorageService {
      */
     public function exists(): bool {
         return file_exists($this->filePath);
-    }
-    
-    /**
-     * Erstellt Backup der Datei
-     * 
-     * @return string|false Backup-Pfad oder false bei Fehler
-     */
-    public function backup(): string|false {
-        if (!file_exists($this->filePath)) {
-            return false;
-        }
-        
-        $archiveDir = __DIR__ . '/../archive/';
-        if (!is_dir($archiveDir)) {
-            mkdir($archiveDir, 0755, true);
-        }
-        
-        $filename = pathinfo($this->filePath, PATHINFO_FILENAME);
-        $backupPath = $archiveDir . $filename . '_' . date('Y-m-d_H-i-s') . '.json';
-        
-        if (copy($this->filePath, $backupPath)) {
-            LogService::info('StorageService', 'Backup created', [
-                'source' => $this->filePath,
-                'backup' => $backupPath
-            ]);
-            return $backupPath;
-        }
-        
-        return false;
     }
     
     /**

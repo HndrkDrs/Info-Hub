@@ -22,7 +22,7 @@ $bootstrap = require __DIR__ . '/bootstrap.php';
 $container = $bootstrap['container'];
 
 // Bereits konfiguriert?
-$settingsFile = __DIR__ . '/data/settings.json';
+$settingsFile = RuntimePaths::data() . '/settings.json';
 if (file_exists($settingsFile)) {
     $settings = json_decode(file_get_contents($settingsFile), true);
     if (!empty($settings['auth']['email']) || !empty($settings['auth']['emails'])) {
@@ -62,15 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     if (empty($errors)) {
         // Verzeichnisse erstellen mit Fehlerprüfung
-        $dirs = [
-            __DIR__ . '/data',
-            __DIR__ . '/logs',
-            __DIR__ . '/archive',
-            __DIR__ . '/media/images',
-            __DIR__ . '/media/downloads',
-            __DIR__ . '/media/header',
-            __DIR__ . '/media/backgrounds'
-        ];
+        $dirs = RuntimePaths::writableDirectories();
         
         $permissionWarnings = [];
         foreach ($dirs as $dir) {
@@ -159,7 +151,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         // Leere tiles.json erstellen
         file_put_contents(
-            __DIR__ . '/data/tiles.json',
+            RuntimePaths::data() . '/tiles.json',
             json_encode([], JSON_PRETTY_PRINT)
         );
         

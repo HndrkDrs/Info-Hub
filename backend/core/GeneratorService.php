@@ -8,6 +8,7 @@
 
 require_once __DIR__ . '/LogService.php';
 require_once __DIR__ . '/RenderContract.php';
+require_once __DIR__ . '/RuntimePaths.php';
 require_once __DIR__ . '/SecurityHelper.php';
 require_once __DIR__ . '/StorageService.php';
 require_once __DIR__ . '/TileRegistry.php';
@@ -28,7 +29,7 @@ class GeneratorService {
         $this->settingsStorage = $settingsStorage ?? new StorageService('settings.json');
         $this->tileRegistry = $tileRegistry ?? TileRegistry::shared();
         $this->tileService = $tileService ?? new TileService($this->tileRegistry);
-        $this->outputPath = __DIR__ . '/../../index.html';
+        $this->outputPath = RuntimePaths::indexFile();
     }
     
     /**

@@ -42,8 +42,7 @@ class AppContainer {
             return new BackupService(
                 $this->storage('tiles.json'),
                 $this->storage('settings.json'),
-                $this->fileSystem(),
-                $this->backendRoot
+                $this->fileSystem()
             );
         });
     }

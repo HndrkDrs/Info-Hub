@@ -3,6 +3,9 @@
  * Phase 3 Tests - V2 module graph + legacy cleanup
  */
 
+require_once dirname(__DIR__) . '/sandbox.php';
+TestSandbox::ensure();
+
 $root = dirname(__DIR__, 2);
 
 echo "=== PHASE 3 TESTS ===\n\n";

@@ -194,13 +194,6 @@ class TileService {
     }
     
     /**
-     * Erstellt ein Backup aller Tiles
-     */
-    public function backup(): string|false {
-        return $this->storage->backup();
-    }
-    
-    /**
      * Sortiert Tiles nach Position (aufsteigend), bei Gleichheit nach ID
      */
     private function sortTiles(array &$tiles): void {

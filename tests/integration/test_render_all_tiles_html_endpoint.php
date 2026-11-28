@@ -3,6 +3,12 @@
  * Test: render_all_tiles_html endpoint matches GeneratorService::renderAllTilesHtml().
  */
 
+require_once dirname(__DIR__) . '/sandbox.php';
+TestSandbox::ensure();
+
+// config.php vor dem Session-Start laden: sie setzt Session-INI-Werte, die bei aktiver Session warnen.
+require_once __DIR__ . '/../../backend/config.php';
+
 @session_start();
 $_SESSION['authenticated'] = true;
 $_SESSION['auth_time'] = time();
@@ -13,7 +19,6 @@ $_SERVER['REQUEST_METHOD'] = 'GET';
 $_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? 'localhost:8000';
 $_SERVER['SERVER_NAME'] = $_SERVER['SERVER_NAME'] ?? 'localhost';
 
-require_once __DIR__ . '/../../backend/config.php';
 require_once __DIR__ . '/../../backend/core/LogService.php';
 require_once __DIR__ . '/../../backend/core/RenderContract.php';
 require_once __DIR__ . '/../../backend/core/StorageService.php';
