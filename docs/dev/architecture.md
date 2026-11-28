@@ -78,7 +78,7 @@ Siehe ausführliche Dokumentation in `TileBase.php`.
 
 ## Globale Settings
 
-Die `settings.json` enthaelt neben `site`, `theme` und `auth` auch einen `legal`-Block:
+Admins und Einladungen liegen getrennt in `auth.json` (nicht Teil von Backups). Die `settings.json` enthaelt neben `site` und `theme` auch einen `legal`-Block:
 
 ```json
 "legal": {
@@ -125,7 +125,7 @@ Das Backup-System folgt seit dem Paket-Backup-Umbau einem klaren Ablauf:
 
 Restore-Modi:
 
-- `editor`: stellt `tiles.json`, `settings.json` und gepackte Medien wieder her.
+- `editor`: stellt `tiles.json`, `settings.json` und gepackte Medien wieder her (`auth.json` bleibt unberuehrt).
 - `site`: stellt die veröffentlichte `index.html` und gepackte Medien wieder her.
 - `all`: kombiniert beide Wege.
 

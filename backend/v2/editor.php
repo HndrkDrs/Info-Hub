@@ -40,6 +40,7 @@ $csrfToken = $_SESSION['csrf_token'] ?? '';
 $tileService = $container->tileService();
 $settingsStorage = $container->storage('settings.json');
 $settings = $settingsStorage->read();
+unset($settings['auth']); // Altbestand vor der Migration nach auth.json nie an den Browser geben
 $configService = $container->configService();
 $settings['legal'] = SecurityHelper::normalizeLegalSettings($settings['legal'] ?? []);
 $settings['system']['mailFromAddress'] = $configService->getMailFromAddress(

@@ -21,15 +21,18 @@ $bootstrap = require __DIR__ . '/bootstrap.php';
 
 $container = $bootstrap['container'];
 
-// Bereits konfiguriert?
+// Bereits konfiguriert? (mindestens eine echte Admin-Adresse in auth.json oder im Altbestand)
 $settingsFile = RuntimePaths::data() . '/settings.json';
-if (file_exists($settingsFile)) {
-    $settings = json_decode(file_get_contents($settingsFile), true);
-    if (!empty($settings['auth']['email']) || !empty($settings['auth']['emails'])) {
-        // Setup bereits durchgeführt
-        header('Location: login.php');
-        exit;
-    }
+$authFile = RuntimePaths::data() . '/auth.json';
+$readJson = static function(string $file): array {
+    $data = file_exists($file) ? json_decode((string) file_get_contents($file), true) : null;
+    return is_array($data) ? $data : [];
+};
+$existingAuth = file_exists($authFile) ? $readJson($authFile) : ($readJson($settingsFile)['auth'] ?? []);
+$existingAdmins = array_merge((array) ($existingAuth['emails'] ?? []), (array) ($existingAuth['email'] ?? []));
+if (array_filter($existingAdmins, static fn($email) => is_string($email) && trim($email) !== '') !== []) {
+    header('Location: login.php');
+    exit;
 }
 
 $errors = [];
@@ -123,10 +126,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'accentColor2' => '#48bb78',
                 'accentColor3' => '#ed8936'
             ],
-            'auth' => [
-                'emails' => [$email],
-                'invites' => []
-            ],
             'legal' => [
                 'enabled' => false,
                 'displayStyle' => 'subtleButtons',
@@ -149,6 +148,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             json_encode($settings, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
         );
         
+        // Zugangsdaten getrennt von den Inhalten speichern (nicht Teil von Backups)
+        file_put_contents(
+            $authFile,
+            json_encode(['emails' => [$email], 'invites' => []], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
+        );
+
         // Leere tiles.json erstellen
         file_put_contents(
             RuntimePaths::data() . '/tiles.json',

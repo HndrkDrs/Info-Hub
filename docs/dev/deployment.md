@@ -50,6 +50,7 @@ Eingaben:
 
 Das Setup erstellt automatisch:
 - `settings.json` mit Konfiguration
+- `auth.json` mit der Admin-Adresse
 - `tiles.json` (leer)
 - `.htaccess` mit Sicherheitsregeln
 - Löscht `setup.php` selbst
@@ -224,6 +225,8 @@ Info-Hub unterstützt mehrere Administratoren. Der erste Admin wird beim Setup f
 - Beide Admins sollten gleichzeitig am Rechner sein
 - Abgelaufene Einladungen werden automatisch bereinigt
 - Jeder Admin meldet sich per eigenem Email-Code an (keine geteilten Zugänge)
+- Admins und Einladungen liegen in `backend/data/auth.json`, getrennt von `settings.json`. Backups enthalten sie nicht, ein Restore setzt also keine Zugänge zurück. Ältere Installationen werden beim ersten Login automatisch migriert.
+- **Rollback auf eine Version vor dieser Trennung:** vorher den Inhalt von `auth.json` als `"auth"`-Block zurück in `settings.json` kopieren, sonst findet die alte Version keine Admins.
 
 ---
 

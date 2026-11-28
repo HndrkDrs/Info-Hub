@@ -37,27 +37,23 @@ function resetAuthSessionState(): void {
 }
 
 $settingsStorage = new StorageService('settings.json');
-$originalSettings = $settingsStorage->read();
+$authStorage = new StorageService('auth.json');
+$originalAuth = $authStorage->read();
 $originalHttpHost = $_SERVER['HTTP_HOST'] ?? null;
 $originalServerName = $_SERVER['SERVER_NAME'] ?? null;
 
 $checks = [];
 
 try {
-    $testSettings = $originalSettings;
-    $testSettings['auth']['emails'] = ['admin@example.com'];
-    $testSettings['auth']['invites'] = [];
-    unset($testSettings['auth']['email']);
-
-    if (!$settingsStorage->write($testSettings)) {
-        throw new RuntimeException('Konnte Auth-Testsettings nicht schreiben');
+    if (!$authStorage->write(['emails' => ['admin@example.com'], 'invites' => []])) {
+        throw new RuntimeException('Konnte Auth-Testdaten nicht schreiben');
     }
 
     $_SERVER['HTTP_HOST'] = 'localhost:8000';
     $_SERVER['SERVER_NAME'] = 'localhost';
 
     resetAuthSessionState();
-    $auth = new AuthService($settingsStorage);
+    $auth = new AuthService($settingsStorage, $authStorage);
 
     $sendUnknown = $auth->sendCode('intruder@example.com');
     $checks['Unauthorized email gets generic success response'] = ($sendUnknown['success'] ?? false) === true;
@@ -103,7 +99,7 @@ try {
     $_SESSION['auth_time'] = time() - $auth->getSessionTimeout() - 5;
     $checks['Expired session is rejected by isAuthenticated'] = $auth->isAuthenticated() === false;
 } finally {
-    $settingsStorage->write($originalSettings);
+    $authStorage->write($originalAuth);
     resetAuthSessionState();
 
     if ($originalHttpHost === null) {

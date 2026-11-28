@@ -26,28 +26,28 @@ function resetAdminApiSession(): void {
     }
 }
 
-$storage = new StorageService('settings.json');
-$auth = new AuthService($storage);
-$originalSettings = $storage->read();
+$authStorage = new StorageService('auth.json');
+$auth = new AuthService(new StorageService('settings.json'), $authStorage);
+$originalAuth = $authStorage->read();
 
 $checks = [];
 
 try {
     $now = time();
-    $testSettings = $originalSettings;
-    $testSettings['auth']['emails'] = ['admin@example.com', 'helper@example.com'];
-    $testSettings['auth']['invites'] = [
-        [
-            'email' => 'pending@example.com',
-            'createdAt' => $now,
-            'expiresAt' => $now + 3600,
-            'createdBy' => 'admin@example.com',
+    $testAuth = [
+        'emails' => ['admin@example.com', 'helper@example.com'],
+        'invites' => [
+            [
+                'email' => 'pending@example.com',
+                'createdAt' => $now,
+                'expiresAt' => $now + 3600,
+                'createdBy' => 'admin@example.com',
+            ],
         ],
     ];
-    unset($testSettings['auth']['email']);
 
-    if (!$storage->write($testSettings)) {
-        throw new RuntimeException('Konnte Admin-Testsettings nicht schreiben');
+    if (!$authStorage->write($testAuth)) {
+        throw new RuntimeException('Konnte Admin-Testdaten nicht schreiben');
     }
 
     seedAuthenticatedApiSession('admin@example.com');
@@ -107,7 +107,7 @@ try {
     $checks['remove_admin_email self-delete keeps remaining admin in snapshot'] = ($removeSelfResponse['json']['emails'] ?? []) === ['helper@example.com']
         && $auth->getAdminEmails() === ['helper@example.com'];
 } finally {
-    $storage->write($originalSettings);
+    $authStorage->write($originalAuth);
     resetAdminApiSession();
 }
 

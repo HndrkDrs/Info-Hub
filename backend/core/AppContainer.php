@@ -33,7 +33,7 @@ class AppContainer {
 
     public function authService(): AuthService {
         return $this->service('auth', function(): AuthService {
-            return new AuthService($this->storage('settings.json'));
+            return new AuthService($this->storage('settings.json'), $this->storage('auth.json'));
         });
     }
 

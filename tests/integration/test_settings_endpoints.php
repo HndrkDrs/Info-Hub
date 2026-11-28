@@ -82,8 +82,7 @@ try {
     $checks['get_settings returns valid JSON'] = is_array($getResponse['json']);
     $checks['get_settings returns success true'] = ($getResponse['json']['success'] ?? false) === true;
     $checks['get_settings response matches SettingsService'] = ($getResponse['json']['settings'] ?? null) == $expectedEditorSettings;
-    $checks['get_settings masks admin emails'] = !isset($getResponse['json']['settings']['auth']['emails'])
-        && isset($getResponse['json']['settings']['auth']['emailsMasked']);
+    $checks['get_settings exposes no auth data'] = !array_key_exists('auth', $getResponse['json']['settings'] ?? []);
 } finally {
     $storage->write($originalSettings);
 }

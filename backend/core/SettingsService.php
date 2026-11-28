@@ -56,17 +56,8 @@ class SettingsService {
         $responseSettings = $settings;
         $responseSettings['legal'] = SecurityHelper::normalizeLegalSettings($responseSettings['legal'] ?? []);
 
-        if (isset($responseSettings['auth']['email'])) {
-            $responseSettings['auth']['emailMasked'] = $this->maskEmail((string) $responseSettings['auth']['email']);
-        }
-
-        if (isset($responseSettings['auth']['emails']) && is_array($responseSettings['auth']['emails'])) {
-            $responseSettings['auth']['emailsMasked'] = array_map(function($email) {
-                return $this->maskEmail((string) $email);
-            }, $responseSettings['auth']['emails']);
-        }
-
-        unset($responseSettings['auth']['email'], $responseSettings['auth']['emails'], $responseSettings['auth']['invites'], $responseSettings['system']);
+        // Admins/Einladungen liegen in auth.json; ein Altbestand in settings.json wird nie ausgeliefert.
+        unset($responseSettings['auth'], $responseSettings['system']);
         $responseSettings['system']['mailFromAddress'] = $this->configService->getMailFromAddress($fallbackHost, $adminEmail);
 
         return $responseSettings;
@@ -291,10 +282,6 @@ class SettingsService {
         }
 
         return $settings;
-    }
-
-    private function maskEmail(string $email): string {
-        return '***' . substr($email, -10);
     }
 
     private function isValidHexColor(mixed $value): bool {

@@ -79,6 +79,13 @@ return [
         'suites' => ['contracts', 'auth', 'service', 'integration'],
     ],
     [
+        'id' => 'auth-storage',
+        'path' => __DIR__ . '/integration/test_auth_storage.php',
+        'label' => 'Auth storage',
+        'description' => 'Prueft auth.json: Migration aus settings.json, ignorierte Altbestaende und dass Backup-Restores keine Zugaenge veraendern.',
+        'suites' => ['integration', 'auth', 'backup', 'service'],
+    ],
+    [
         'id' => 'upload-service-contract',
         'path' => __DIR__ . '/integration/test_upload_service_contract.php',
         'label' => 'UploadService contract',
