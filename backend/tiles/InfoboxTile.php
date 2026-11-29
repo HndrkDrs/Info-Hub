@@ -16,6 +16,10 @@ class InfoboxTile extends TileBase {
     public function getDescription(): string {
         return 'Einfache Textbox mit Titel und Beschreibung';
     }
+
+    public function getIcon(): string {
+        return '📝';
+    }
     
     public function getFieldMeta(): array {
         return [

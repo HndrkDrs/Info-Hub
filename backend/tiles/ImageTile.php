@@ -19,6 +19,24 @@ class ImageTile extends TileBase {
     public function getDescription(): string {
         return 'Bild mit optionaler Lightbox oder Link-Funktion';
     }
+
+    public function getIcon(): string {
+        return '🖼️';
+    }
+
+    public function getDefaultData(): array {
+        return ['image' => ''];
+    }
+
+    public function getPageMarkup(): string {
+        return <<<'HTML'
+    <!-- Lightbox -->
+    <div class="lightbox" id="lightbox">
+        <span class="lightbox-close" data-lightbox-close role="button" tabindex="0" aria-label="Bildansicht schließen">&times;</span>
+        <img src="" alt="" id="lightbox-img">
+    </div>
+HTML;
+    }
     
     public function getFieldMeta(): array {
         return [

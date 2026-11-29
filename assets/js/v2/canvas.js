@@ -427,8 +427,6 @@ const V2Canvas = (function() {
     
     // === Toolbar ===
     
-    const _noLayoutTypes = ['separator', 'section'];
-    const _noColorTypes = ['separator'];
     const _tileColorOptions = [
         { value: 'default', label: 'Standard' },
         { value: 'white', label: 'Weiß' },
@@ -456,8 +454,9 @@ const V2Canvas = (function() {
             document.getElementById('tbStyle').value = tile.style || 'card';
             syncToolbarColorControl(tile);
 
-            const showLayout = !_noLayoutTypes.includes(tile.type);
-            const showColor = !_noColorTypes.includes(tile.type);
+            const typeDef = V2State.getTileTypes()[tile.type] || {};
+            const showLayout = !typeDef.fullWidth;
+            const showColor = typeDef.colorOption !== false;
 
             toolbar.querySelectorAll('[data-tb-group="layout"]').forEach(el => {
                 el.style.display = showLayout ? '' : 'none';
@@ -845,55 +844,30 @@ const V2 = (function() {
     
     // === Tile Actions ===
     
-    function addTile() {
-        // Nutze das Insert-System falls verfügbar (zeigt Typ-Popup)
-        const insertModule = getInsertModule();
+    async function addTile() {
+        const insertModule = getInsertModule() || (await loadInteractiveModules()).insert;
+        const insertIndex = V2State.getTiles().length; // am Ende
+
+        // Typ-Popup am Button der leeren Seite
         const addBtn = document.querySelector('.v2-add-tile-btn');
-        if (insertModule && addBtn) {
-            const tiles = V2State.getTiles();
-            const insertIndex = tiles.length; // am Ende
+        if (addBtn) {
             insertModule.showTypePopup(addBtn, insertIndex);
             return;
         }
-        
-        // Fallback: prompt-basiert
+
+        // Ohne Button (Tastenkürzel N): Typ per Prompt abfragen
         const types = V2State.getTileTypes();
         const typeNames = Object.entries(types).map(([key, t]) => `${key} (${t.name})`);
         const input = prompt('Tile-Typ wählen:\n\n' + typeNames.join('\n') + '\n\nTyp eingeben:');
         if (!input) return;
-        
+
         const type = input.trim().split(' ')[0];
         if (!types[type]) {
             toast('Unbekannter Typ: ' + type, 'error');
             return;
         }
-        
-        const tiles = V2State.getTiles();
-        const maxPos = tiles.reduce((max, t) => Math.max(max, t.position || 0), 0);
-        
-        const newTile = {
-            type: type,
-            position: maxPos + 10,
-            size: ['separator', 'section'].includes(type) ? 'full' : 'medium',
-            style: ['separator', 'section'].includes(type) ? 'flat' : 'card',
-            colorScheme: 'default',
-            data: { title: 'Neue ' + types[type].name }
-        };
 
-        if (type === 'section') {
-            newTile.data.backgroundMode = 'default';
-            newTile.data.backgroundAttachment = 'content';
-            newTile.data.backgroundMotionPercent = 0;
-            newTile.data.backgroundDisplay = 'cover';
-            newTile.data.overlayEnabled = false;
-            newTile.data.overlayColorEnabled = true;
-            newTile.data.overlayColor = '#000000';
-            newTile.data.overlayOpacity = 35;
-            newTile.data.overlayBlurEnabled = false;
-            newTile.data.overlayBlurStrength = 24;
-        }
-        
-        saveTileAndRefresh(newTile);
+        await insertModule.insertTileAtPosition(type, insertIndex);
     }
     
     async function saveTileAndRefresh(tileData, reselect = true) {

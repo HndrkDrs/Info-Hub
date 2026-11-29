@@ -35,7 +35,7 @@ Lies vor größeren Änderungen [docs/dev/architecture.md](../docs/dev/architect
 
 ## Neuer Kachel-Typ
 
-`backend/tiles/XyzTile.php` von `TileBase` erben lassen und `getName()`, `getDescription()`, `validate()`, `render()` sowie `getFields()`/`getFieldMeta()` implementieren. `TileRegistry` findet die Klasse automatisch, Typ = `xyz`. Optional `XyzTile.css`/`.js` daneben und ein Icon in `typeIcons` in `assets/js/v2/insert.js`.
+`backend/tiles/XyzTile.php` von `TileBase` erben lassen und `getName()`, `getDescription()`, `validate()`, `render()` sowie `getFieldMeta()` implementieren. `TileRegistry` findet die Klasse automatisch, Typ = `xyz`. Icon, Startwerte, Layout-Verhalten und bedingte Formularfelder (`visibleWhen`, `panel`) sind ebenfalls Metadaten der Klasse, siehe `TileBase`. Optional `XyzTile.css`/`.js` daneben. Typ-Listen oder `type === '...'`-Abfragen gehören nicht in Editor-JS oder Services (einzige bestehende Ausnahme: die Abschnitts-Logik für `section`).
 
 ## Tests
 

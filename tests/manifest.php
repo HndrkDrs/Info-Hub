@@ -149,6 +149,13 @@ return [
         'suites' => ['contracts', 'render', 'integration', 'iframe'],
     ],
     [
+        'id' => 'tile-definitions',
+        'path' => __DIR__ . '/integration/test_tile_definitions.php',
+        'label' => 'Tile definition contract',
+        'description' => 'Prueft, dass Icon, Startwerte, Layout und bedingte Felder aus den Tile-Klassen kommen und Generator/TileService sie anwenden.',
+        'suites' => ['contracts', 'render', 'editor', 'integration'],
+    ],
+    [
         'id' => 'unit-media-path-helper',
         'path' => __DIR__ . '/unit/test_media_path_helper.php',
         'label' => 'MediaPathHelper unit',

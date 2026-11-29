@@ -29,6 +29,14 @@ class ContactTile extends TileBase {
     public function getDescription(): string {
         return 'Kontaktperson mit Crawler-geschützter Email/Telefon';
     }
+
+    public function getIcon(): string {
+        return '👤';
+    }
+
+    public function getDefaultData(): array {
+        return ['name' => ''];
+    }
     
     public function getFieldMeta(): array {
         return [

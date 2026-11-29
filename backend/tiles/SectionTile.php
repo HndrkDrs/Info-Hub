@@ -17,6 +17,29 @@ class SectionTile extends TileBase {
         return 'Markiert einen neuen Abschnitt mit eigenem Hintergrund und eigener Sichtbarkeit';
     }
 
+    public function getIcon(): string {
+        return '🧱';
+    }
+
+    public function isFullWidth(): bool {
+        return true;
+    }
+
+    public function getDefaultData(): array {
+        return [
+            'backgroundMode' => 'default',
+            'backgroundAttachment' => 'content',
+            'backgroundMotionPercent' => 0,
+            'backgroundDisplay' => 'cover',
+            'overlayEnabled' => false,
+            'overlayColorEnabled' => true,
+            'overlayColor' => '#000000',
+            'overlayOpacity' => 35,
+            'overlayBlurEnabled' => false,
+            'overlayBlurStrength' => 24,
+        ];
+    }
+
     public function getFieldMeta(): array {
         return [
             'title' => [
@@ -41,6 +64,7 @@ class SectionTile extends TileBase {
                 ]
             ],
             'backgroundImage' => [
+                'visibleWhen' => ['backgroundMode' => 'image'],
                 'type' => 'image',
                 'label' => 'Hintergrundbild',
                 'required' => false,
@@ -49,6 +73,7 @@ class SectionTile extends TileBase {
                 'group' => 'style'
             ],
             'backgroundMotionPercent' => [
+                'visibleWhen' => ['backgroundMode' => 'image'],
                 'type' => 'range',
                 'label' => 'Bildbewegung (%)',
                 'required' => false,
@@ -61,6 +86,7 @@ class SectionTile extends TileBase {
                 'hint' => '0% = mit Inhalt gestreckt, 100% = wirkt fixiert im Viewport.'
             ],
             'backgroundDisplay' => [
+                'visibleWhen' => ['backgroundMode' => 'image'],
                 'type' => 'select',
                 'label' => 'Bilddarstellung',
                 'required' => false,
@@ -72,6 +98,7 @@ class SectionTile extends TileBase {
                 ]
             ],
             'overlayEnabled' => [
+                'visibleWhen' => ['backgroundMode' => 'image'],
                 'type' => 'checkbox',
                 'label' => 'Overlay aktivieren',
                 'required' => false,
@@ -79,6 +106,8 @@ class SectionTile extends TileBase {
                 'group' => 'advanced'
             ],
             'overlayColorEnabled' => [
+                'visibleWhen' => ['overlayEnabled' => true],
+                'panel' => ['fields' => ['overlayColor', 'overlayOpacity'], 'modifier' => 'color'],
                 'type' => 'checkbox',
                 'label' => 'Farbe',
                 'required' => false,
@@ -86,6 +115,7 @@ class SectionTile extends TileBase {
                 'group' => 'advanced'
             ],
             'overlayColor' => [
+                'visibleWhen' => ['overlayColorEnabled' => true],
                 'type' => 'color',
                 'label' => 'Overlay-Farbe',
                 'required' => false,
@@ -93,6 +123,7 @@ class SectionTile extends TileBase {
                 'group' => 'advanced'
             ],
             'overlayOpacity' => [
+                'visibleWhen' => ['overlayColorEnabled' => true],
                 'type' => 'range',
                 'label' => 'Overlay-Deckkraft (%)',
                 'required' => false,
@@ -104,6 +135,8 @@ class SectionTile extends TileBase {
                 'group' => 'advanced'
             ],
             'overlayBlurEnabled' => [
+                'visibleWhen' => ['overlayEnabled' => true],
+                'panel' => ['fields' => ['overlayBlurStrength'], 'modifier' => 'blur'],
                 'type' => 'checkbox',
                 'label' => 'Blur',
                 'required' => false,
@@ -111,6 +144,7 @@ class SectionTile extends TileBase {
                 'group' => 'advanced'
             ],
             'overlayBlurStrength' => [
+                'visibleWhen' => ['overlayBlurEnabled' => true],
                 'type' => 'range',
                 'label' => 'Blur-Stärke',
                 'required' => false,

@@ -69,25 +69,30 @@ Action-Gruppen sind dünne Wrapper: Parameter lesen, Service aufrufen, Ergebnis 
 
 `TileRegistry` lädt jede Datei `backend/tiles/*Tile.php`, deren Klasse von `TileBase` erbt. Der Typ-Schlüssel ist der Klassenname ohne `Tile` in Kleinbuchstaben (`InfoboxTile` → `infobox`). Eine Registrierung von Hand gibt es nicht.
 
-Eine Tile-Klasse liefert:
+Alles, was Editor und Generator über einen Typ wissen, kommt aus seiner Klasse; der Editor-Code enthält keine Typ-Listen. Eine Tile-Klasse liefert:
 
 | Methode | Zweck |
 |---|---|
-| `getName()`, `getDescription()` | Anzeige im Editor |
-| `getFields()`, `getFieldMeta()` | Felder und Formular-Metadaten; der Editor baut daraus das Bearbeiten-Formular |
+| `getName()`, `getDescription()`, `getIcon()` | Anzeige in der Typ-Auswahl |
+| `getFieldMeta()` | Formularfelder inkl. Gruppen und bedingter Felder (`visibleWhen`, `panel`), Details im Kommentar in `TileBase` |
 | `validate(array $data)` | Liste von Fehlermeldungen, leer = gültig |
 | `render(array $data)` | HTML-Fragment der Kachel |
-| `getCSS()`, `getJS()`, `getInitFunction()` | optionales Styling und Verhalten |
+| `getDefaultData()` | Startwerte neuer Kacheln; bleibt ein Pflichtfeld leer, öffnet der Editor zuerst das Formular |
+| `isFullWidth()`, `hasColorOption()` | Layout-Kachel ohne Größe/Stil; ob die Toolbar eine Farbauswahl zeigt |
+| `getWrapperClasses(array $data)` | zusätzliche CSS-Klassen am Wrapper |
+| `getCSS()`, `getJS()`, `getInitFunction()`, `getPageMarkup()` | Styling, Verhalten und einmaliges Seiten-Markup (z.B. Lightbox) |
 
-Liegen `XyzTile.css` oder `XyzTile.js` neben der Klasse, bindet `TileBase` sie automatisch in die generierte Seite und den Editor ein.
+`TileBase::getEditorDefinition()` fasst das für den Editor zusammen (`V2_CONFIG.tileTypes`, `get_tile_types`). Liegen `XyzTile.css` oder `XyzTile.js` neben der Klasse, bindet `TileBase` sie automatisch in die generierte Seite und den Editor ein.
 
 ### Neuen Tile-Typ hinzufügen
 
-1. `backend/tiles/XyzTile.php` anlegen, von `TileBase` erben, die abstrakten Methoden implementieren. Als Vorlage eignet sich `InfoboxTile.php`.
-2. Optional `XyzTile.css` und `XyzTile.js` daneben legen.
-3. Optional ein Icon in `typeIcons` in `assets/js/v2/insert.js` eintragen (sonst 📦).
+1. `backend/tiles/XyzTile.php` anlegen, von `TileBase` erben, die abstrakten Methoden und `getFieldMeta()` implementieren. Als Vorlage eignet sich `InfoboxTile.php`.
+2. Optional `getIcon()`, `getDefaultData()` und weitere Metadaten-Methoden überschreiben.
+3. Optional `XyzTile.css` und `XyzTile.js` daneben legen.
 
-Sonderfälle: `section` und `separator` sind Layout-Kacheln. Eine `section`-Kachel beginnt einen neuen Abschnitt mit eigenem Hintergrund und eigener Sichtbarkeit; `GeneratorService::renderCanvasSections()` gruppiert die Kacheln entsprechend.
+Weitere Dateien müssen nicht angepasst werden; `tests/integration/test_tile_definitions.php` prüft die Metadaten aller Typen.
+
+Sonderfall Abschnitt: Eine `section`-Kachel beginnt einen neuen Abschnitt mit eigenem Hintergrund und eigener Sichtbarkeit; `GeneratorService::renderCanvasSections()` gruppiert die Kacheln entsprechend. Diese Abschnitts-Logik steckt noch direkt in `GeneratorService` und `canvas.js`.
 
 ## Rendering
 

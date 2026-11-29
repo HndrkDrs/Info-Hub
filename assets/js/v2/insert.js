@@ -377,22 +377,8 @@ const V2Insert = (function() {
         let html = '<div class="v2-type-popup-header">Kachel-Typ wählen</div>';
         html += '<div class="v2-type-popup-grid">';
         
-        const typeIcons = {
-            'infobox': '📝',
-            'download': '📎',
-            'image': '🖼️',
-            'link': '🔗',
-            'quote': '💬',
-            'separator': '➖',
-            'section': '🧱',
-            'contact': '👤',
-            'countdown': '⏰',
-            'iframe': '🌐',
-            'accordion': '📋'
-        };
-        
         Object.entries(types).forEach(([key, type]) => {
-            const icon = typeIcons[key] || '📦';
+            const icon = type.icon || '📦';
             html += `
                 <button class="v2-type-option" data-type="${key}" title="${type.description || type.name}">
                     <span class="v2-type-icon">${icon}</span>
@@ -501,49 +487,11 @@ const V2Insert = (function() {
             }
         }
         
-        const newTile = {
-            type: type,
-            position: position,
-            size: ['separator', 'section'].includes(type) ? 'full' : 'medium',
-            style: ['separator', 'section'].includes(type) ? 'flat' : 'card',
-            colorScheme: 'default',
-            data: { title: 'Neue ' + (types[type]?.name || type) }
-        };
-        
-        // Typ-spezifische Defaults
-        if (type === 'quote') newTile.data.quote = 'Zitat hier eingeben...';
-        if (type === 'separator') { newTile.data.height = 20; newTile.data.showLine = true; }
-        if (type === 'section') {
-            newTile.data.backgroundMode = 'default';
-            newTile.data.backgroundAttachment = 'content';
-            newTile.data.backgroundMotionPercent = 0;
-            newTile.data.backgroundDisplay = 'cover';
-            newTile.data.overlayEnabled = false;
-            newTile.data.overlayColorEnabled = true;
-            newTile.data.overlayColor = '#000000';
-            newTile.data.overlayOpacity = 35;
-            newTile.data.overlayBlurEnabled = false;
-            newTile.data.overlayBlurStrength = 24;
-        }
-        if (type === 'link') { newTile.data.url = ''; newTile.data.linkText = 'Mehr erfahren'; }
-        if (type === 'image') { newTile.data.image = ''; }
-        if (type === 'contact') { newTile.data.name = ''; }
-        if (type === 'download') { newTile.data.file = ''; }
-        if (type === 'iframe') { newTile.data.url = ''; }
-        if (type === 'countdown') { 
-            newTile.data.targetDate = new Date(Date.now() + 86400000 * 7).toISOString().split('T')[0];
-            newTile.data.targetTime = '00:00';
-        }
-        if (type === 'accordion') {
-            newTile.data.section1_heading = 'Abschnitt 1';
-            newTile.data.section1_content = 'Inhalt hier...';
-        }
-        
-        // Types that need user input before saving → open edit modal first
-        const needsInput = ['image', 'download', 'iframe', 'link', 'contact'];
-        if (needsInput.includes(type)) {
-            // Open edit modal with the draft tile (no id = new tile)
-            V2EditModal.open(newTile);
+        const newTile = createDraftTile(type, position, types[type] || {});
+
+        // Fehlt nach den Startwerten noch ein Pflichtfeld, zuerst das Formular öffnen
+        if (hasEmptyRequiredField(newTile.data, types[type]?.fieldMeta || {})) {
+            V2EditModal.open(newTile); // ohne id = neue Kachel
             return;
         }
         
@@ -566,6 +514,31 @@ const V2Insert = (function() {
     }
     
     /**
+     * Baut eine neue Kachel aus der Typ-Definition (TileBase::getEditorDefinition()).
+     */
+    function createDraftTile(type, position, typeDef) {
+        const layout = typeDef.defaultLayout || { size: 'medium', style: 'card' };
+        return {
+            type: type,
+            position: position,
+            size: layout.size,
+            style: layout.style,
+            colorScheme: 'default',
+            data: {
+                title: 'Neue ' + (typeDef.name || type),
+                ...JSON.parse(JSON.stringify(typeDef.defaultData || {}))
+            }
+        };
+    }
+
+    function hasEmptyRequiredField(data, fieldMeta) {
+        return Object.entries(fieldMeta).some(([fieldName, meta]) => {
+            const value = data[fieldName];
+            return meta.required && (value === undefined || value === null || String(value).trim() === '');
+        });
+    }
+
+    /**
      * Invalidiert den Gap-Cache (aufgerufen bei Resize etc.)
      */
     function invalidateCache() {
@@ -576,6 +549,7 @@ const V2Insert = (function() {
         init,
         showTypePopup,
         hideTypePopup,
+        insertTileAtPosition,
         invalidateCache,
         // Für Drag & Drop:
         setDropMode,

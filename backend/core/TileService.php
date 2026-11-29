@@ -89,8 +89,9 @@ class TileService {
         
         // 5. Defaults setzen
         $tileData['position'] = (int)($tileData['position'] ?? 10);
-        $tileData['size'] = $tileData['size'] ?? $this->getDefaultSizeForType($type);
-        $tileData['style'] = $tileData['style'] ?? $this->getDefaultStyleForType($type);
+        $defaultLayout = $tileInstance->getDefaultLayout();
+        $tileData['size'] = $tileData['size'] ?? $defaultLayout['size'];
+        $tileData['style'] = $tileData['style'] ?? $defaultLayout['style'];
         $tileData['updated'] = date('c');
         
         if ($isNew) {
@@ -208,69 +209,18 @@ class TileService {
     }
 
     /**
-     * Gibt die Standardgröße für einen Tile-Typ zurück.
-     */
-    private function getDefaultSizeForType(string $type): string {
-        return in_array($type, ['separator', 'section'], true) ? 'full' : 'medium';
-    }
-
-    /**
-     * Gibt den Standardstil für einen Tile-Typ zurück.
-     */
-    private function getDefaultStyleForType(string $type): string {
-        return in_array($type, ['separator', 'section'], true) ? 'flat' : 'card';
-    }
-    
-    /**
-     * Gibt verfügbare Tile-Typen zurück
-     * 
-     * @return array ['type' => ['name' => string, 'fields' => array]]
-     */
-    public function getAvailableTypes(): array {
-        $types = [];
-        
-        foreach ($this->tileRegistry->all() as $type => $class) {
-            $instance = new $class();
-            $fieldMeta = method_exists($instance, 'getFieldMeta') ? $instance->getFieldMeta() : [];
-            $fields = $fieldMeta !== [] ? array_keys($fieldMeta) : $instance->getFields();
-
-            $types[$type] = [
-                'name' => $instance->getName(),
-                'fields' => $fields,
-                'description' => $instance->getDescription(),
-                'fieldMeta' => $fieldMeta,
-            ];
-        }
-        
-        return $types;
-    }
-    
-    /**
-     * Gibt Tile-Typen mit vollständiger Feld-Metadaten zurück
-     * 
-     * Für den WYSIWYG-Editor: enthält Feldtypen, Labels, Defaults, etc.
-     * 
-     * @return array ['type' => ['name' => ..., 'fields' => ..., 'fieldMeta' => ...]]
+     * Gibt alle Tile-Typen mit ihrer Editor-Beschreibung zurück
+     * (Name, Icon, Felder, fieldMeta, Startwerte, Layout-Verhalten).
+     *
+     * @return array<string, array<string, mixed>> ['type' => TileBase::getEditorDefinition()]
      */
     public function getAvailableTypesWithMeta(): array {
         $types = [];
-        
-        foreach ($this->tileRegistry->all() as $type => $class) {
-            $instance = new $class();
-            $fieldMeta = method_exists($instance, 'getFieldMeta') ? $instance->getFieldMeta() : [];
-            $fields = $fieldMeta !== [] ? array_keys($fieldMeta) : $instance->getFields();
 
-            $types[$type] = [
-                'name' => $instance->getName(),
-                'fields' => $fields,
-                'description' => $instance->getDescription(),
-                'fieldMeta' => $fieldMeta,
-                'hasCSS' => !empty($instance->getCSS()),
-                'hasJS' => !empty($instance->getJS()),
-                'initFunction' => $instance->getInitFunction()
-            ];
+        foreach ($this->tileRegistry->all() as $type => $class) {
+            $types[$type] = (new $class())->getEditorDefinition();
         }
-        
+
         return $types;
     }
 }

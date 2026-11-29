@@ -71,7 +71,7 @@ Aktualisiert mehrere Positionen per `positions`-Array.
 
 ### GET `?action=get_tile_types`
 
-Liefert die verfügbaren Tile-Typen sowie `typesWithMeta` für V2-Formulare.
+Liefert alle Tile-Typen mit ihrer Editor-Beschreibung (`TileBase::getEditorDefinition()`: Name, Icon, `fieldMeta`, Startwerte, Layout). `types` und `typesWithMeta` sind identisch; `types` bleibt aus Kompatibilitätsgründen erhalten.
 
 ### POST `?action=render_tile_html`
 

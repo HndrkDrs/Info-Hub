@@ -25,6 +25,31 @@ class IframeTile extends TileBase {
     public function getDescription(): string {
         return 'Externe Inhalte einbetten (Formulare, Widgets, etc.)';
     }
+
+    public function getIcon(): string {
+        return '🌐';
+    }
+
+    public function getDefaultData(): array {
+        return ['url' => ''];
+    }
+
+    public function getPageMarkup(): string {
+        return <<<'HTML'
+    <!-- Iframe Modal -->
+    <div class="iframe-modal" id="iframe-modal">
+        <div class="iframe-modal-content iframe-modal-content--bg-default iframe-modal-content--motion-fixed">
+            <div class="iframe-modal-header iframe-modal-header--default">
+                <h3 class="iframe-modal-title" id="iframe-modal-title">Formular</h3>
+                <button type="button" class="iframe-modal-close" data-iframe-close>&times;</button>
+            </div>
+            <div class="iframe-modal-body">
+                <iframe src="" id="iframe-modal-frame"></iframe>
+            </div>
+        </div>
+    </div>
+HTML;
+    }
     
     public function getFieldMeta(): array {
         return [
@@ -63,6 +88,7 @@ class IframeTile extends TileBase {
                 'default' => 'inline'
             ],
             'modalPresentation' => [
+                'visibleWhen' => ['displayMode' => 'modal'],
                 'type' => 'select',
                 'label' => 'Modal-Darstellung',
                 'required' => false,
@@ -75,6 +101,7 @@ class IframeTile extends TileBase {
                 'hint' => 'Nur aktiv, wenn Anzeigemodus = Modal.'
             ],
             'modalHeaderScheme' => [
+                'visibleWhen' => ['displayMode' => 'modal'],
                 'type' => 'select',
                 'label' => 'Header-Farbschema',
                 'required' => false,
@@ -88,6 +115,7 @@ class IframeTile extends TileBase {
                 'default' => 'default'
             ],
             'modalBackgroundMode' => [
+                'visibleWhen' => ['displayMode' => 'modal'],
                 'type' => 'select',
                 'label' => 'Modal-Hintergrund',
                 'required' => false,
@@ -102,6 +130,7 @@ class IframeTile extends TileBase {
                 'default' => 'default'
             ],
             'modalBackgroundColorOverrideEnabled' => [
+                'visibleWhen' => ['displayMode' => 'modal'],
                 'type' => 'checkbox',
                 'label' => 'Eigene Hintergrundfarbe aktivieren',
                 'required' => false,
@@ -109,6 +138,7 @@ class IframeTile extends TileBase {
                 'group' => 'modalStyle'
             ],
             'modalBackgroundColorOverride' => [
+                'visibleWhen' => ['modalBackgroundColorOverrideEnabled' => true],
                 'type' => 'color',
                 'label' => 'Hintergrund-Override',
                 'required' => false,
@@ -117,6 +147,7 @@ class IframeTile extends TileBase {
                 'hint' => 'Optional: ueberschreibt den Farbmodus mit einem eigenen Farbwert.'
             ],
             'modalBackgroundImage' => [
+                'visibleWhen' => ['modalBackgroundMode' => 'image'],
                 'type' => 'image',
                 'label' => 'Hintergrundbild',
                 'required' => false,
@@ -125,6 +156,7 @@ class IframeTile extends TileBase {
                 'group' => 'modalStyle'
             ],
             'modalBackgroundDisplay' => [
+                'visibleWhen' => ['modalBackgroundMode' => 'image'],
                 'type' => 'select',
                 'label' => 'Bilddarstellung',
                 'required' => false,
@@ -136,6 +168,7 @@ class IframeTile extends TileBase {
                 'default' => 'cover'
             ],
             'modalBackgroundMotionPercent' => [
+                'visibleWhen' => ['modalBackgroundMode' => 'image'],
                 'type' => 'range',
                 'label' => 'Bildbewegung (%)',
                 'required' => false,
@@ -148,6 +181,7 @@ class IframeTile extends TileBase {
                 'hint' => '0% = gestreckt, 100% = fixiert. Parallax liegt dazwischen.'
             ],
             'modalOverlayEnabled' => [
+                'visibleWhen' => ['modalBackgroundMode' => 'image'],
                 'type' => 'checkbox',
                 'label' => 'Overlay aktivieren',
                 'required' => false,
@@ -155,6 +189,7 @@ class IframeTile extends TileBase {
                 'group' => 'modalAdvanced'
             ],
             'modalOverlayColorEnabled' => [
+                'visibleWhen' => ['modalOverlayEnabled' => true],
                 'type' => 'checkbox',
                 'label' => 'Overlay-Farbe',
                 'required' => false,
@@ -162,6 +197,7 @@ class IframeTile extends TileBase {
                 'group' => 'modalAdvanced'
             ],
             'modalOverlayColor' => [
+                'visibleWhen' => ['modalOverlayColorEnabled' => true],
                 'type' => 'color',
                 'label' => 'Overlay-Farbe',
                 'required' => false,
@@ -169,6 +205,7 @@ class IframeTile extends TileBase {
                 'group' => 'modalAdvanced'
             ],
             'modalOverlayOpacity' => [
+                'visibleWhen' => ['modalOverlayColorEnabled' => true],
                 'type' => 'range',
                 'label' => 'Overlay-Deckkraft (%)',
                 'required' => false,
@@ -180,6 +217,7 @@ class IframeTile extends TileBase {
                 'group' => 'modalAdvanced'
             ],
             'modalOverlayBlurEnabled' => [
+                'visibleWhen' => ['modalOverlayEnabled' => true],
                 'type' => 'checkbox',
                 'label' => 'Overlay-Blur',
                 'required' => false,
@@ -187,6 +225,7 @@ class IframeTile extends TileBase {
                 'group' => 'modalAdvanced'
             ],
             'modalOverlayBlurStrength' => [
+                'visibleWhen' => ['modalOverlayBlurEnabled' => true],
                 'type' => 'range',
                 'label' => 'Blur-Staerke (%)',
                 'required' => false,
@@ -198,6 +237,7 @@ class IframeTile extends TileBase {
                 'group' => 'modalAdvanced'
             ],
             'aspectRatio' => [
+                'visibleWhen' => ['displayMode' => 'inline'],
                 'type' => 'select',
                 'label' => 'Seitenverhältnis',
                 'required' => false,
@@ -210,6 +250,7 @@ class IframeTile extends TileBase {
                 'default' => '16:9'
             ],
             'customHeight' => [
+                'visibleWhen' => ['aspectRatio' => 'custom'],
                 'type' => 'number',
                 'label' => 'Höhe in Pixel (nur bei benutzerdefiniert)',
                 'required' => false,

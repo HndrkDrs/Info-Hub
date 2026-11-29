@@ -26,6 +26,17 @@ class CountdownTile extends TileBase {
     public function getDescription(): string {
         return 'Countdown zu einem Datum mit verschiedenen Anzeigemodi';
     }
+
+    public function getIcon(): string {
+        return '⏰';
+    }
+
+    public function getDefaultData(): array {
+        return [
+            'targetDate' => gmdate('Y-m-d', time() + 7 * 86400),
+            'targetTime' => '00:00',
+        ];
+    }
     
     /**
      * Init-Funktion die bei DOMContentLoaded aufgerufen werden soll

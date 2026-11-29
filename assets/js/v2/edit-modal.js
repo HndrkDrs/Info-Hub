@@ -12,6 +12,7 @@ import { showToast } from './toast.js';
  *                         image, file, date, time, number
  * 
  * Gruppierung: Felder mit group-Property werden in Fieldsets zusammengefasst.
+ * Bedingte Felder (visibleWhen, panel) kommen ebenfalls aus fieldMeta, siehe TileBase::getFieldMeta().
  */
 
 const V2_CONFIG = window.V2_CONFIG || {};
@@ -64,7 +65,7 @@ const V2EditModal = (function() {
         _overlay.innerHTML = '';
         const modal = _buildModal(tile, typeMeta);
         _overlay.appendChild(modal);
-        _bindConditionalFieldVisibility(modal, tile.type);
+        _bindConditionalFields(modal, typeMeta.fieldMeta || {});
         _overlay.style.display = 'flex';
 
         // Focus first input
@@ -305,168 +306,109 @@ const V2EditModal = (function() {
         return wrapper;
     }
 
-    function _bindConditionalFieldVisibility(modal, tileType) {
-        if (tileType === 'section') {
-            _bindSectionConditionalFieldVisibility(modal);
+    /**
+     * Bedingte Felder aus fieldMeta: visibleWhen blendet Felder ein/aus, panel gruppiert
+     * eine Checkbox mit ihren Detailfeldern. Beschreibung der Keys: TileBase::getFieldMeta().
+     */
+    function _bindConditionalFields(modal, fieldMeta) {
+        _buildTogglePanels(modal, fieldMeta);
+
+        const conditionalFields = Object.keys(fieldMeta).filter((fieldName) => fieldMeta[fieldName].visibleWhen);
+        const panelToggles = Object.keys(fieldMeta).filter((fieldName) => fieldMeta[fieldName].panel);
+        if (conditionalFields.length === 0 && panelToggles.length === 0) {
             return;
         }
-
-        if (tileType === 'iframe') {
-            _bindIframeConditionalFieldVisibility(modal);
-        }
-    }
-
-    function _bindSectionConditionalFieldVisibility(modal) {
-        const backgroundModeField = modal.querySelector('#field-backgroundMode');
-        const overlayEnabledField = modal.querySelector('#field-overlayEnabled');
-        const overlayColorEnabledField = modal.querySelector('#field-overlayColorEnabled');
-        const overlayBlurEnabledField = modal.querySelector('#field-overlayBlurEnabled');
-        if (!backgroundModeField) {
-            return;
-        }
-
-        _setupSectionOverlayPanels(modal);
-
-        const toggleField = (fieldName, visible) => {
-            const field = modal.querySelector(`.v2-field[data-field-name="${fieldName}"]`);
-            if (field) {
-                const target = (fieldName === 'overlayColorEnabled' || fieldName === 'overlayBlurEnabled')
-                    ? field.closest('.v2-toggle-panel') || field
-                    : field;
-                target.classList.toggle('v2-field-hidden', !visible);
-            }
-        };
-
-        const togglePanelState = (fieldName, active) => {
-            const field = modal.querySelector(`.v2-field[data-field-name="${fieldName}"]`);
-            const panel = field?.closest('.v2-toggle-panel');
-            if (panel) {
-                panel.classList.toggle('v2-toggle-panel--active', !!active);
-            }
-        };
 
         const syncVisibility = () => {
-            const showImageFields = backgroundModeField.value === 'image';
-            const showOverlayOptions = showImageFields && !!overlayEnabledField?.checked;
-            const showOverlayColor = showOverlayOptions && !!overlayColorEnabledField?.checked;
-            const showOverlayBlur = showOverlayOptions && !!overlayBlurEnabledField?.checked;
+            const isVisible = _createVisibilityResolver(modal, fieldMeta);
 
-            ['backgroundImage', 'backgroundMotionPercent', 'backgroundDisplay', 'overlayEnabled'].forEach(fieldName => {
-                toggleField(fieldName, showImageFields);
+            conditionalFields.forEach((fieldName) => {
+                const field = _fieldElement(modal, fieldName);
+                if (!field) {
+                    return;
+                }
+                // Die Checkbox eines Panels blendet das ganze Panel aus
+                const target = fieldMeta[fieldName].panel ? (field.closest('.v2-toggle-panel') || field) : field;
+                target.classList.toggle('v2-field-hidden', !isVisible(fieldName));
             });
 
-            ['overlayColorEnabled', 'overlayBlurEnabled'].forEach(fieldName => {
-                toggleField(fieldName, showOverlayOptions);
+            panelToggles.forEach((fieldName) => {
+                const panel = _fieldElement(modal, fieldName)?.closest('.v2-toggle-panel');
+                if (panel) {
+                    panel.classList.toggle('v2-toggle-panel--active', isVisible(fieldName) && _fieldValue(modal, fieldName) === true);
+                }
             });
-
-            ['overlayColor', 'overlayOpacity'].forEach(fieldName => {
-                toggleField(fieldName, showOverlayColor);
-            });
-
-            toggleField('overlayBlurStrength', showOverlayBlur);
-            togglePanelState('overlayColorEnabled', showOverlayColor);
-            togglePanelState('overlayBlurEnabled', showOverlayBlur);
         };
 
-        backgroundModeField.addEventListener('change', syncVisibility);
-        overlayEnabledField?.addEventListener('change', syncVisibility);
-        overlayColorEnabledField?.addEventListener('change', syncVisibility);
-        overlayBlurEnabledField?.addEventListener('change', syncVisibility);
+        const controllingFields = new Set(panelToggles);
+        conditionalFields.forEach((fieldName) => {
+            Object.keys(fieldMeta[fieldName].visibleWhen).forEach((dependency) => controllingFields.add(dependency));
+        });
+        controllingFields.forEach((fieldName) => {
+            modal.querySelector('#field-' + fieldName)?.addEventListener('change', syncVisibility);
+        });
+
         syncVisibility();
     }
 
-    function _bindIframeConditionalFieldVisibility(modal) {
-        const displayModeField = modal.querySelector('#field-displayMode');
-        const aspectRatioField = modal.querySelector('#field-aspectRatio');
-        const customHeightField = modal.querySelector('#field-customHeight');
-        const modalBackgroundModeField = modal.querySelector('#field-modalBackgroundMode');
-        const modalBackgroundColorOverrideEnabledField = modal.querySelector('#field-modalBackgroundColorOverrideEnabled');
-        const modalOverlayEnabledField = modal.querySelector('#field-modalOverlayEnabled');
-        const modalOverlayColorEnabledField = modal.querySelector('#field-modalOverlayColorEnabled');
-        const modalOverlayBlurEnabledField = modal.querySelector('#field-modalOverlayBlurEnabled');
+    /**
+     * Ein Feld ist sichtbar, wenn alle visibleWhen-Bedingungen gelten und alle Felder,
+     * auf die es sich bezieht, selbst sichtbar sind.
+     */
+    function _createVisibilityResolver(modal, fieldMeta) {
+        const cache = {};
 
-        if (!displayModeField) {
-            return;
-        }
-
-        const toggleField = (fieldName, visible) => {
-            const field = modal.querySelector(`.v2-field[data-field-name="${fieldName}"]`);
-            if (field) {
-                field.classList.toggle('v2-field-hidden', !visible);
+        const isVisible = (fieldName) => {
+            if (fieldName in cache) {
+                return cache[fieldName];
             }
+            cache[fieldName] = true; // Schutz gegen zyklische Bedingungen
+
+            const conditions = fieldMeta[fieldName]?.visibleWhen || {};
+            cache[fieldName] = Object.entries(conditions).every(([dependency, expected]) => {
+                return isVisible(dependency) && _matchesCondition(_fieldValue(modal, dependency), expected);
+            });
+            return cache[fieldName];
         };
 
-        const syncVisibility = () => {
-            const isModal = displayModeField.value === 'modal';
-            const isInline = !isModal;
-            const modalBackgroundMode = modalBackgroundModeField?.value || 'default';
-            const isImageBackground = isModal && modalBackgroundMode === 'image';
-            const colorOverrideEnabled = isModal && !!modalBackgroundColorOverrideEnabledField?.checked;
-            const overlayEnabled = isImageBackground && !!modalOverlayEnabledField?.checked;
-            const overlayColorEnabled = overlayEnabled && !!modalOverlayColorEnabledField?.checked;
-            const overlayBlurEnabled = overlayEnabled && !!modalOverlayBlurEnabledField?.checked;
-            const isCustomHeight = isInline && (aspectRatioField?.value === 'custom');
-
-            ['modalPresentation', 'modalHeaderScheme', 'modalBackgroundMode', 'modalBackgroundColorOverrideEnabled'].forEach((fieldName) => {
-                toggleField(fieldName, isModal);
-            });
-
-            toggleField('modalBackgroundColorOverride', colorOverrideEnabled);
-
-            ['modalBackgroundImage', 'modalBackgroundDisplay', 'modalBackgroundMotionPercent', 'modalOverlayEnabled'].forEach((fieldName) => {
-                toggleField(fieldName, isImageBackground);
-            });
-
-            ['modalOverlayColorEnabled', 'modalOverlayBlurEnabled'].forEach((fieldName) => {
-                toggleField(fieldName, overlayEnabled);
-            });
-
-            ['modalOverlayColor', 'modalOverlayOpacity'].forEach((fieldName) => {
-                toggleField(fieldName, overlayColorEnabled);
-            });
-
-            toggleField('modalOverlayBlurStrength', overlayBlurEnabled);
-
-            toggleField('aspectRatio', isInline);
-            toggleField('customHeight', isCustomHeight);
-        };
-
-        displayModeField.addEventListener('change', syncVisibility);
-        aspectRatioField?.addEventListener('change', syncVisibility);
-        modalBackgroundModeField?.addEventListener('change', syncVisibility);
-        modalBackgroundColorOverrideEnabledField?.addEventListener('change', syncVisibility);
-        modalOverlayEnabledField?.addEventListener('change', syncVisibility);
-        modalOverlayColorEnabledField?.addEventListener('change', syncVisibility);
-        modalOverlayBlurEnabledField?.addEventListener('change', syncVisibility);
-        syncVisibility();
+        return isVisible;
     }
 
-    function _setupSectionOverlayPanels(modal) {
-        const overlayEnabledField = modal.querySelector('.v2-field[data-field-name="overlayEnabled"]');
-        const advancedFieldset = overlayEnabledField?.closest('.v2-modal-fieldset');
-        if (!advancedFieldset) {
-            return;
+    function _matchesCondition(actual, expected) {
+        if (Array.isArray(expected)) {
+            return expected.some((option) => _matchesCondition(actual, option));
         }
+        if (typeof expected === 'boolean') {
+            return actual === expected;
+        }
+        return actual !== undefined && String(actual) === String(expected);
+    }
 
-        [
-            {
-                toggleFieldName: 'overlayColorEnabled',
-                bodyFieldNames: ['overlayColor', 'overlayOpacity'],
-                modifier: 'color'
-            },
-            {
-                toggleFieldName: 'overlayBlurEnabled',
-                bodyFieldNames: ['overlayBlurStrength'],
-                modifier: 'blur'
+    function _fieldValue(modal, fieldName) {
+        const input = modal.querySelector('#field-' + fieldName);
+        if (!input) {
+            return undefined;
+        }
+        return input.type === 'checkbox' ? input.checked : input.value;
+    }
+
+    function _fieldElement(modal, fieldName) {
+        return modal.querySelector(`.v2-field[data-field-name="${fieldName}"]`);
+    }
+
+    function _buildTogglePanels(modal, fieldMeta) {
+        Object.entries(fieldMeta).forEach(([toggleFieldName, meta]) => {
+            if (!meta.panel) {
+                return;
             }
-        ].forEach(({ toggleFieldName, bodyFieldNames, modifier }) => {
-            const toggleField = modal.querySelector(`.v2-field[data-field-name="${toggleFieldName}"]`);
-            if (!toggleField || toggleField.closest('.v2-toggle-panel')) {
+
+            const toggleField = _fieldElement(modal, toggleFieldName);
+            if (!toggleField || toggleField.closest('.v2-toggle-panel') || !toggleField.parentNode) {
                 return;
             }
 
             const panel = document.createElement('div');
-            panel.className = `v2-toggle-panel v2-toggle-panel--${modifier}`;
+            panel.className = 'v2-toggle-panel' + (meta.panel.modifier ? ` v2-toggle-panel--${meta.panel.modifier}` : '');
 
             const toggleWrapper = document.createElement('div');
             toggleWrapper.className = 'v2-toggle-panel__toggle';
@@ -474,13 +416,13 @@ const V2EditModal = (function() {
             const bodyWrapper = document.createElement('div');
             bodyWrapper.className = 'v2-toggle-panel__body';
 
-            advancedFieldset.insertBefore(panel, toggleField);
+            toggleField.parentNode.insertBefore(panel, toggleField);
             panel.appendChild(toggleWrapper);
             toggleWrapper.appendChild(toggleField);
             panel.appendChild(bodyWrapper);
 
-            bodyFieldNames.forEach((fieldName) => {
-                const field = modal.querySelector(`.v2-field[data-field-name="${fieldName}"]`);
+            (meta.panel.fields || []).forEach((fieldName) => {
+                const field = _fieldElement(modal, fieldName);
                 if (field) {
                     bodyWrapper.appendChild(field);
                 }

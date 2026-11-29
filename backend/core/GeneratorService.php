@@ -143,10 +143,26 @@ class GeneratorService {
         }
         
         return "\n        // Tile-Init-Funktionen\n        document.addEventListener('DOMContentLoaded', function() {\n            " . 
-               implode("\n            ", $calls) . 
+               implode("\n            ", $calls) .
                "\n        });\n";
     }
-    
+
+    /**
+     * Sammelt seitenweites Markup der Tile-Typen (z.B. Lightbox, Iframe-Modal).
+     */
+    private function collectTilePageMarkup(): string {
+        $markup = [];
+
+        foreach ($this->tileRegistry->all() as $class) {
+            $tileMarkup = (new $class())->getPageMarkup();
+            if ($tileMarkup !== '') {
+                $markup[] = $tileMarkup;
+            }
+        }
+
+        return implode("\n\n", $markup);
+    }
+
     /**
      * Rendert eine einzelne Tile als HTML (inkl. Wrapper-Div)
      * 
@@ -172,18 +188,16 @@ class GeneratorService {
         }
         
         // Tile-Wrapper mit gemeinsamen Klassen
-        $size = $this->isFullWidthType($type) ? 'full' : htmlspecialchars($tile['size'] ?? 'medium');
+        $size = $instance->isFullWidth() ? 'full' : htmlspecialchars($tile['size'] ?? 'medium');
         $style = htmlspecialchars($tile['style'] ?? 'card');
         $colorScheme = htmlspecialchars($tile['colorScheme'] ?? 'default');
         $id = htmlspecialchars($tile['id'] ?? '');
         
         // Zusätzliche Klassen vom Tile (z.B. fullRow bei Akkordeon)
         $extraClasses = '';
-        if (method_exists($instance, 'getWrapperClasses')) {
-            $wrapperClasses = $instance->getWrapperClasses($tile['data'] ?? []);
-            if (!empty($wrapperClasses)) {
-                $extraClasses = ' ' . implode(' ', array_map('htmlspecialchars', $wrapperClasses));
-            }
+        $wrapperClasses = $instance->getWrapperClasses($tile['data'] ?? []);
+        if (!empty($wrapperClasses)) {
+            $extraClasses = ' ' . implode(' ', array_map('htmlspecialchars', $wrapperClasses));
         }
         
         // Zeitsteuerungs-Attribute
@@ -1193,13 +1207,6 @@ JS;
     }
 
     /**
-     * Prüft, ob ein Tile-Typ immer über die volle Breite gerendert wird.
-     */
-    private function isFullWidthType(string $type): bool {
-        return in_array($type, ['separator', 'section'], true);
-    }
-
-    /**
      * Generiert data-Attribute für Zeitsteuerung.
      */
     private function getScheduleAttributes(array $tile): string {
@@ -1401,6 +1408,7 @@ JS;
         $tileCSS = $this->collectTileCSS();
         $tileJS = $this->collectTileJS();
         $tileInitCalls = $this->collectTileInitCalls();
+        $tilePageMarkup = $this->collectTilePageMarkup();
         $contrastJS = $this->getContrastJS();
         $legalJS = $this->getLegalModalJS();
         $pullToRefreshCSS = $this->getPullToRefreshCSS();
@@ -1576,24 +1584,7 @@ CSS;
 {$narrowClose}
     </div>
 
-    <!-- Lightbox -->
-    <div class="lightbox" id="lightbox">
-        <span class="lightbox-close" data-lightbox-close role="button" tabindex="0" aria-label="Bildansicht schließen">&times;</span>
-        <img src="" alt="" id="lightbox-img">
-    </div>
-
-    <!-- Iframe Modal -->
-    <div class="iframe-modal" id="iframe-modal">
-        <div class="iframe-modal-content iframe-modal-content--bg-default iframe-modal-content--motion-fixed">
-            <div class="iframe-modal-header iframe-modal-header--default">
-                <h3 class="iframe-modal-title" id="iframe-modal-title">Formular</h3>
-                <button type="button" class="iframe-modal-close" data-iframe-close>&times;</button>
-            </div>
-            <div class="iframe-modal-body">
-                <iframe src="" id="iframe-modal-frame"></iframe>
-            </div>
-        </div>
-    </div>
+{$tilePageMarkup}
 
 {$legalModalHtml}
 

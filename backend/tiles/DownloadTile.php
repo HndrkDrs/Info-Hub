@@ -18,6 +18,14 @@ class DownloadTile extends TileBase {
     public function getDescription(): string {
         return 'Datei-Download mit Titel und Beschreibung';
     }
+
+    public function getIcon(): string {
+        return '📎';
+    }
+
+    public function getDefaultData(): array {
+        return ['file' => ''];
+    }
     
     public function getFieldMeta(): array {
         return [
