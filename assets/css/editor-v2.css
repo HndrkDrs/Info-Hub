@@ -1475,7 +1475,9 @@ dialog.v2-delete-dialog::backdrop {
     margin-bottom: 16px;
 }
 
-.v2-field-hidden {
+/* Auch Panels, die selbst ein display setzen */
+.v2-field-hidden,
+.v2-toggle-panel.v2-field-hidden {
     display: none;
 }
 

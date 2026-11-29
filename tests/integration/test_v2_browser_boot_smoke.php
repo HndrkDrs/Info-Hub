@@ -54,6 +54,8 @@ try {
     $sessionDisplay = $dom->getElementById('sessionTimeDisplay');
     $bootScriptFound = strpos($html, 'boot.js?v=') !== false;
     $contentCheck = $htmlEl->getAttribute('data-v2-content-check');
+    $tileScriptCheck = $htmlEl->getAttribute('data-v2-tile-script-check');
+    $hiddenPanelDisplay = $htmlEl->getAttribute('data-v2-hidden-panel-display');
     $typePopupCount = (new DOMXPath($dom))->query("//div[@class='v2-type-popup']")->length;
 
     $checks = [
@@ -64,6 +66,8 @@ try {
         'Boot error is empty' => $bootError === '',
         'Editor initializes exactly once' => $typePopupCount === 1,
         'Delete confirmation recognizes tiles with content' => $contentCheck === 'ok',
+        'Tile scripts cope without page markup (Enter, click, Escape)' => $tileScriptCheck === 'ok',
+        'Hidden toggle panels are not displayed' => $hiddenPanelDisplay === 'none',
         'HTML still contains module boot script' => $bootScriptFound,
         'Tile grid exists in browser DOM' => $tileGrid instanceof DOMElement,
         'Browser DOM contains rendered tile wrappers' => substr_count($html, 'v2-tile-wrapper') > 0,
@@ -84,6 +88,8 @@ try {
         echo "Boot error: {$bootError}\n";
         echo "Type popups: {$typePopupCount}\n";
         echo "Content check: {$contentCheck}\n";
+        echo "Tile scripts: {$tileScriptCheck}\n";
+        echo "Hidden panel display: {$hiddenPanelDisplay}\n";
     }
 
     echo "\n" . ($allPass ? '🎉 ALL CHECKS PASSED!' : '⚠️ SOME CHECKS FAILED!') . "\n";

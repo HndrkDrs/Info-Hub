@@ -319,6 +319,13 @@ const V2EditModal = (function() {
                     panel.classList.toggle('v2-toggle-panel--active', isVisible(fieldName) && _fieldValue(modal, fieldName) === true);
                 }
             });
+
+            // Gruppen ohne sichtbares Feld ganz ausblenden, sonst bleibt ein leerer Rahmen stehen
+            modal.querySelectorAll('.v2-modal-fieldset').forEach((fieldset) => {
+                fieldset.classList.remove('v2-field-hidden');
+                const fields = [...fieldset.querySelectorAll('.v2-field')];
+                fieldset.classList.toggle('v2-field-hidden', fields.length > 0 && fields.every((field) => field.closest('.v2-field-hidden')));
+            });
         };
 
         const controllingFields = new Set(panelToggles);

@@ -73,10 +73,6 @@ Aktualisiert mehrere Positionen per `positions`-Array.
 
 Liefert alle Tile-Typen mit ihrer Editor-Beschreibung (`TileBase::getEditorDefinition()`: Name, Icon, `fieldMeta`, Startwerte, Layout). `types` und `typesWithMeta` sind identisch; `types` bleibt aus Kompatibilitätsgründen erhalten.
 
-### POST `?action=render_tile_html`
-
-Rendert eine einzelne Tile serverseitig für die Live-Vorschau.
-
 ### GET `?action=render_all_tiles_html`
 
 Liefert servergerenderte HTML-Fragmente aller Tiles für den V2-Canvas.

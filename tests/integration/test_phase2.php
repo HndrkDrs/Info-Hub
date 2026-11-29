@@ -10,10 +10,7 @@
  * 4. GeneratorService::getCanvasJS() returns JS
  * 5. TileService::getAvailableTypesWithMeta() returns fieldMeta
  * 6. All tile types can be rendered individually
- * 7. render_tile_html API endpoint works
- * 8. render_all_tiles_html API endpoint works
- * 9. Legacy editor entry redirects to V2
- * 10. v2 editor page loads without PHP errors
+ * 7. Preview renders, legacy editor entry redirects to V2
  */
 
 require_once dirname(__DIR__) . '/sandbox.php';

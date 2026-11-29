@@ -44,6 +44,25 @@ $contentCheck = <<<'JS'
     expect('option changed', tileHasContent({ type: 'separator', data: { title: 'Neue Trenner', height: 80, showLine: true } }, types.separator), true);
 
     document.documentElement.dataset.v2ContentCheck = problems.length ? problems.join(', ') : 'ok';
+
+    // Kachel-JS darf im Editor nicht an fehlendem Seiten-Markup (Lightbox, Iframe-Modal) scheitern
+    const scriptErrors = [];
+    window.addEventListener('error', (event) => scriptErrors.push(event.message));
+    const trigger = document.createElement('div');
+    trigger.dataset.lightboxSrc = 'x.png';
+    trigger.dataset.iframeUrl = 'about:blank';
+    document.body.appendChild(trigger);
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    trigger.click();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    trigger.remove();
+    document.documentElement.dataset.v2TileScriptCheck = scriptErrors.length ? scriptErrors.join(', ') : 'ok';
+
+    const hiddenPanel = document.createElement('div');
+    hiddenPanel.className = 'v2-toggle-panel v2-field-hidden';
+    document.body.appendChild(hiddenPanel);
+    document.documentElement.dataset.v2HiddenPanelDisplay = getComputedStyle(hiddenPanel).display;
+    hiddenPanel.remove();
 </script>
 JS;
 $html = str_replace('</body>', $contentCheck . "\n</body>", $html);
