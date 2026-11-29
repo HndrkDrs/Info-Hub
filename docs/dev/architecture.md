@@ -31,7 +31,7 @@ Tests setzen `INFOHUB_RUNTIME_ROOT`, um alle Pfade in eine Sandbox umzulenken. D
 
 ```text
 Entry-Points     login.php, setup.php, backup.php, v2/editor.php, api/endpoints.php
-      │          laden bootstrap.php (Config, Session, Services)
+      │          laden bootstrap.php (Config, Autoloader, Session)
       ▼
 AppContainer     Composition Root: erzeugt Services lazy, einmal pro Request
       │
@@ -44,6 +44,8 @@ Services         TileService, GeneratorService, SettingsService, AuthService, Ba
       ▼
 StorageService   JSON lesen/schreiben in backend/data/
 ```
+
+Klassen lädt `backend/core/autoload.php` bei Bedarf: eine Klasse pro Datei, Dateiname gleich Klassenname, in `core/`, `tiles/`, `api/` oder `api/actions/`. Auf Linux zählt dabei die Groß-/Kleinschreibung.
 
 Action-Gruppen sind dünne Wrapper: Parameter lesen, Service aufrufen, Ergebnis über `ApiResponder` ausgeben. Fachlogik gehört in die Services. Fehlerantworten haben immer die Form `{success: false, error, errors?}`, Details in [api.md](api.md).
 

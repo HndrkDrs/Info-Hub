@@ -11,6 +11,7 @@ Lies vor größeren Änderungen [docs/dev/architecture.md](../docs/dev/architect
 | Pfad | Inhalt |
 |---|---|
 | `backend/bootstrap.php`, `backend/core/AppContainer.php` | gemeinsamer Einstieg, Services pro Request |
+| `backend/core/autoload.php` | lädt Klassen nach Dateiname; kein `require_once` für Klassen |
 | `backend/api/endpoints.php` | Dispatcher: Auth, POST/CSRF, Action-Auswahl |
 | `backend/api/actions/*ApiActions.php` | Actions nach Thema |
 | `backend/core/` | Services (Fachlogik) |
@@ -48,7 +49,7 @@ php tests/run.php --test=<id>     # einzeln
 
 - Jeder Test läuft in einer Sandbox (`INFOHUB_RUNTIME_ROOT`); der Runner schlägt fehl, wenn echte Daten verändert werden.
 - Neue Integrationstests: `require_once dirname(__DIR__) . '/sandbox.php'; TestSandbox::ensure();` und in `tests/manifest.php` registrieren.
-- Ein Test meldet Erfolg nur über `exit(0)` am Ende, Fehler über `exit(1)`.
+- Ein Test endet mit der Meldung `ALL CHECKS PASSED` und `exit(0)`, bei Fehlern mit `exit(1)`. Exit-Code 0 ohne diese Meldung wertet der Runner als vorzeitigen Abbruch.
 - Gebraucht wird ein PHP mit `php.ini` und den Erweiterungen `fileinfo`, `zip`, `gd`, `mbstring`.
 
 ## Doku
