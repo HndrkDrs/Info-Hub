@@ -53,6 +53,7 @@ try {
     $tileGrid = $dom->getElementById('tileGrid');
     $sessionDisplay = $dom->getElementById('sessionTimeDisplay');
     $bootScriptFound = strpos($html, 'boot.js?v=') !== false;
+    $contentCheck = $htmlEl->getAttribute('data-v2-content-check');
     $typePopupCount = (new DOMXPath($dom))->query("//div[@class='v2-type-popup']")->length;
 
     $checks = [
@@ -62,6 +63,7 @@ try {
         'Module URLs include cachebusters' => containsCacheBustedUrls($bootModuleUrls, ['state.js?v=', 'api-client.js?v=', 'media-picker.js?v=', 'insert.js?v=', 'drag-drop.js?v=', 'edit-modal.js?v=', 'settings.js?v=', 'context-menu.js?v=', 'canvas.js?v=']),
         'Boot error is empty' => $bootError === '',
         'Editor initializes exactly once' => $typePopupCount === 1,
+        'Delete confirmation recognizes tiles with content' => $contentCheck === 'ok',
         'HTML still contains module boot script' => $bootScriptFound,
         'Tile grid exists in browser DOM' => $tileGrid instanceof DOMElement,
         'Browser DOM contains rendered tile wrappers' => substr_count($html, 'v2-tile-wrapper') > 0,
@@ -81,6 +83,7 @@ try {
         echo "Boot modules: {$bootModules}\n";
         echo "Boot error: {$bootError}\n";
         echo "Type popups: {$typePopupCount}\n";
+        echo "Content check: {$contentCheck}\n";
     }
 
     echo "\n" . ($allPass ? '🎉 ALL CHECKS PASSED!' : '⚠️ SOME CHECKS FAILED!') . "\n";

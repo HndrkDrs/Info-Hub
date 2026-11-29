@@ -27,7 +27,7 @@ Lies vor größeren Änderungen [docs/dev/architecture.md](../docs/dev/architect
 1. **Fachlogik gehört in Services.** Action-Gruppen lesen Parameter, rufen einen Service auf und antworten über `ApiResponder`. Entry-Points holen Services aus dem `AppContainer`.
 2. **Laufzeitpfade nur über `RuntimePaths`** (Daten, Medien, Archiv, Logs, `index.html`), JSON nur über `StorageService`. Sonst greifen die Tests auf echte Daten zu.
 3. **Neue API-Action:** in die passende Action-Gruppe. Sie ist automatisch schreibend (POST + CSRF); nur rein lesende Actions kommen in `$readActions` in `endpoints.php`. Antworten über `success()`, `result()` oder `json()`; Fehler haben immer `success: false` und einen lesbaren `error`-Text.
-4. **Frontend:** `api-client.js` gibt jede JSON-Antwort zurück, auch bei 4xx/5xx. Aufrufer prüfen `result.success` und zeigen `result.error` an; jeder Aufruf braucht einen Fehlerzweig.
+4. **Frontend:** `api-client.js` gibt jede JSON-Antwort zurück, auch bei 4xx/5xx. Aufrufer prüfen `result.success` und zeigen `result.error` an; jeder Aufruf braucht einen Fehlerzweig. Neue Editor-Module in `$v2Modules` (`backend/v2/editor.php`) eintragen, sonst fehlen sie in der Import-Map und werden doppelt geladen.
 5. **Kacheln** rendern ihr HTML serverseitig in `render()`. Der Editor zeigt dieselben Fragmente, es gibt keinen zweiten Renderer in JS. Ändern sich Felder der Render-Payloads, `RenderContract` und die Contract-Tests anpassen.
 6. **Sicherheit:** Ausgaben mit `htmlspecialchars()` escapen, Uploads nur über `UploadService`, Medienpfade aus Requests über `MediaPathHelper` prüfen.
 7. **Zugänge** liegen in `auth.json`, nie in `settings.json`, Backups oder Editor-Antworten.

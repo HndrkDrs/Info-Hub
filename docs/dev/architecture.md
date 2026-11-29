@@ -120,16 +120,17 @@ Die Dateien in `assets/js/public/` sind klassische Scripts ohne Module; sie land
 
 ## Editor-Frontend
 
-`backend/v2/editor.php` rendert das Grundgerüst und übergibt die Startdaten als `window.V2_CONFIG`. `assets/js/v2/boot.js` lädt danach die ES-Module:
+`backend/v2/editor.php` rendert das Grundgerüst und übergibt die Startdaten als `window.V2_CONFIG`. `assets/js/v2/boot.js` lädt danach die ES-Module. Eine Import-Map in `editor.php` lenkt alle Importe auf versionierte URLs, damit jedes Modul genau einmal und nach einem Update frisch geladen wird; neue Module gehören deshalb in `$v2Modules`.
 
 | Modul | Aufgabe |
 |---|---|
 | `state.js` | gemeinsamer Zustand (Tiles, Auswahl, Tile-Typen) |
 | `api-client.js` | Requests inkl. CSRF; gibt jede JSON-Antwort zurück, Aufrufer prüfen `success` |
-| `canvas.js` | Canvas, Auswahl, Toolbar, Veröffentlichen |
+| `canvas.js` | Canvas, Auswahl, Toolbar, Tastenkürzel, Löschen, Veröffentlichen |
 | `insert.js` | „+“-Indikator zwischen Kacheln und Typ-Auswahl |
 | `drag-drop.js` | Sortieren per Drag & Drop |
 | `edit-modal.js` | Bearbeiten-Formular aus `fieldMeta` |
+| `tile-defaults.js`, `delete-dialog.js` | Startwerte und „hat Inhalt“-Regel, Rückfrage vor dem Löschen |
 | `context-menu.js` | Rechtsklickmenü: Sichtbarkeit, Zeitsteuerung, Duplizieren, Löschen |
 | `settings.js`, `media-picker.js`, `toast.js` | Einstellungen, Medienauswahl, Meldungen |
 

@@ -176,28 +176,9 @@ const V2EditModal = (function() {
             deleteBtn.className = 'v2-btn v2-btn-danger v2-modal-delete';
             deleteBtn.textContent = '🗑️ Löschen';
             deleteBtn.addEventListener('click', async () => {
-                const name = tile.data?.title || tile.type || 'diese Kachel';
-                if (!confirm(`"${name}" wirklich löschen?`)) return;
-                deleteBtn.disabled = true;
-                deleteBtn.textContent = '⏳ Löschen...';
-                try {
-                    const result = await V2Api.deleteTile(tile.id);
-                    if (result.success) {
-                        close();
-                        V2State.deselectAll();
-                        showToast('Kachel gelöscht', 'success');
-                        V2State.setDirty(true);
-                        await V2Canvas.reloadAll();
-                    } else {
-                        showToast('Löschen fehlgeschlagen', 'error');
-                        deleteBtn.disabled = false;
-                        deleteBtn.textContent = '🗑️ Löschen';
-                    }
-                } catch (err) {
-                    console.error('[EditModal] Delete failed:', err);
-                    showToast('Löschen fehlgeschlagen', 'error');
-                    deleteBtn.disabled = false;
-                    deleteBtn.textContent = '🗑️ Löschen';
+                const outcome = await V2.deleteTile(tile.id);
+                if (outcome === 'deleted' || outcome === 'hidden') {
+                    close();
                 }
             });
             footer.appendChild(deleteBtn);

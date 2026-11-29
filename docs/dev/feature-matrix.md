@@ -32,7 +32,8 @@ Legende: **Ja** vorhanden, **Teilweise** mit Lücken, **Nein** fehlt.
 | Kacheln anzeigen | Ja | serverseitig gerendert, gleiche Ausgabe wie die Seite |
 | Kachel einfügen | Ja | „+“ zwischen Kacheln, Typ-Popup |
 | Kachel bearbeiten | Ja | Formular aus `fieldMeta` |
-| Duplizieren, Löschen | Ja | Rechtsklickmenü |
+| Duplizieren, Löschen | Ja | Rechtsklickmenü, Formular, Tastatur; Löschen mit Inhalt fragt nach (Abbrechen, Löschen, Ausblenden) |
+| Tastenkürzel | Ja | N, Enter, Strg+D, Entf/Rücktaste, Esc |
 | Reihenfolge ändern | Ja | Drag & Drop |
 | Größe, Stil, Farbe | Ja | Toolbar an der Kachel |
 | Sichtbarkeit und Zeitsteuerung | Ja | Rechtsklickmenü, Status direkt im Canvas |

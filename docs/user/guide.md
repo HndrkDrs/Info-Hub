@@ -31,6 +31,24 @@ Der Editor zeigt die Seite so, wie Besucher sie sehen werden. Jede Änderung wir
 - **Rechtsklick**, langes Drücken auf dem Handy oder **⋯** in der Leiste öffnet weitere Aktionen: Sichtbarkeit umschalten, Zeitsteuerung, **📋 Duplizieren**, **🗑️ Löschen**.
 - **Ziehen** verschiebt eine Kachel an eine andere Stelle.
 
+### Kachel löschen
+
+Hat die Kachel Inhalt, fragt ein Dialog nach: **Abbrechen**, **Löschen** (vorausgewählt) oder **Ausblenden**. Gelöschte Kacheln lassen sich im Editor nicht zurückholen; ausgeblendete bleiben erhalten und werden nur nicht veröffentlicht. Eine frisch eingefügte, unveränderte Kachel wird ohne Rückfrage gelöscht.
+
+### Tastenkürzel
+
+| Taste | Wirkung |
+|---|---|
+| **N** | Kachel hinter der ausgewählten einfügen (ohne Auswahl am Ende) |
+| **Enter** | ausgewählte Kachel bearbeiten |
+| **Strg+D** | ausgewählte Kachel duplizieren |
+| **Entf** oder **Rücktaste** | ausgewählte Kachel löschen |
+| **Esc** | Auswahl aufheben, Dialog oder Formular schließen |
+
+In Eingabefeldern und bei geöffnetem Formular sind die Kürzel abgeschaltet.
+
+### Titel anzeigen
+
 Jede Kachel hat einen Titel. Ob er auf der Seite erscheint, steuert die Option **Titel anzeigen** im Formular.
 
 ### Sichtbarkeit und Zeitsteuerung

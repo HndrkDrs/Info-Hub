@@ -22,5 +22,31 @@ if (strpos($html, $baseTag) === false) {
     $html = preg_replace('/<head>/', "<head>\n    {$baseTag}", $html, 1) ?? $html;
 }
 
+// Prueft die Regel "hat Inhalt" (Rueckfrage beim Loeschen) gegen die echten Typ-Definitionen im Browser
+$contentCheck = <<<'JS'
+<script type="module">
+    import { getStartData, tileHasContent } from '../../assets/js/v2/tile-defaults.js';
+
+    const types = window.V2_CONFIG.tileTypes;
+    const problems = [];
+    const expect = (label, actual, expected) => { if (actual !== expected) problems.push(label); };
+
+    Object.entries(types).forEach(([type, typeDef]) => {
+        const fresh = () => ({ type, data: getStartData(type, typeDef) });
+        const formDefaults = Object.fromEntries(Object.entries(typeDef.fieldMeta).map(([name, meta]) => [name, meta.default ?? '']));
+        expect(type + ': fresh', tileHasContent(fresh(), typeDef), false);
+        expect(type + ': saved unchanged', tileHasContent({ type, data: { ...formDefaults, ...fresh().data } }, typeDef), false);
+        expect(type + ': title changed', tileHasContent({ type, data: { ...fresh().data, title: 'Mein Titel' } }, typeDef), true);
+        expect(type + ': hidden', tileHasContent({ ...fresh(), visible: false }, typeDef), true);
+        expect(type + ': scheduled', tileHasContent({ ...fresh(), visibilitySchedule: { showFrom: '2099-01-01T00:00' } }, typeDef), true);
+    });
+    expect('unknown type', tileHasContent({ type: 'x', data: {} }, undefined), true);
+    expect('option changed', tileHasContent({ type: 'separator', data: { title: 'Neue Trenner', height: 80, showLine: true } }, types.separator), true);
+
+    document.documentElement.dataset.v2ContentCheck = problems.length ? problems.join(', ') : 'ok';
+</script>
+JS;
+$html = str_replace('</body>', $contentCheck . "\n</body>", $html);
+
 header('Content-Type: text/html; charset=UTF-8');
 echo $html;

@@ -22,6 +22,8 @@ Die Kernabläufe sind zusätzlich als E2E-Szenarien in `tests/e2e/` hinterlegt (
 - [ ] Größe, Stil und Farbe in der Toolbar wirken sofort
 - [ ] Drag & Drop ändert die Reihenfolge dauerhaft (nach Neuladen prüfen)
 - [ ] Rechtsklick: Ausblenden, Zeitsteuerung, Duplizieren, Löschen funktionieren
+- [ ] Tastenkürzel N, Enter, Strg+D, Entf, Esc wirken auf die ausgewählte Kachel, nicht in Eingabefeldern oder offenen Formularen
+- [ ] Löschen einer Kachel mit Inhalt fragt nach (Löschen vorausgewählt, Ausblenden möglich, Esc bricht ab); unveränderte neue Kachel wird direkt gelöscht
 - [ ] Ausgeblendete Kachel fehlt in der veröffentlichten Seite; zeitgesteuerte erscheint/verschwindet zum eingestellten Zeitpunkt
 - [ ] Abschnitt mit Hintergrundbild und Trenner werden im Editor und auf der Seite gleich dargestellt
 

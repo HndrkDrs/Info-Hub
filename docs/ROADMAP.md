@@ -15,7 +15,6 @@
 
 - [ ] Undo/Redo über die letzte Veröffentlichung hinaus
 - [ ] Mehrere Kacheln gleichzeitig bearbeiten
-- [ ] Tastenkürzel
 - [ ] Vorlagen aus mehreren Kacheln
 - [ ] Kacheln zwischen Installationen kopieren
 

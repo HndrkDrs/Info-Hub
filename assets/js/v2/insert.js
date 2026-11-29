@@ -2,6 +2,7 @@ import V2State from './state.js';
 import V2Api from './api-client.js';
 import V2EditModal from './edit-modal.js';
 import { V2Canvas } from './canvas.js';
+import { getStartData } from './tile-defaults.js';
 import { showToast } from './toast.js';
 
 /**
@@ -448,7 +449,7 @@ const V2Insert = (function() {
         }
         
         _popup.style.left = left + 'px';
-        _popup.style.top = top + 'px';
+        _popup.style.top = Math.max(8, top) + 'px';
     }
     
     function hideTypePopup() {
@@ -524,10 +525,7 @@ const V2Insert = (function() {
             size: layout.size,
             style: layout.style,
             colorScheme: 'default',
-            data: {
-                title: 'Neue ' + (typeDef.name || type),
-                ...JSON.parse(JSON.stringify(typeDef.defaultData || {}))
-            }
+            data: getStartData(type, typeDef)
         };
     }
 
