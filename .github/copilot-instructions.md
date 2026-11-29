@@ -17,6 +17,7 @@ Lies vor größeren Änderungen [docs/dev/architecture.md](../docs/dev/architect
 | `backend/tiles/XyzTile.php` (+ `.css`/`.js`) | ein Kachel-Typ pro Klasse |
 | `backend/v2/editor.php`, `assets/js/v2/` | Editor |
 | `assets/css/shared/` | Styles der Seite, auch im Editor-Canvas |
+| `assets/js/public/`, `assets/css/public/` | Scripts/Styles der veröffentlichten Seite, werden in `index.html` eingebettet |
 | `backend/data/`, `media/`, `archive/`, `logs/` | Laufzeitdaten, nicht im Repository |
 | `tests/` | Runner, Manifest, Sandbox, Tests |
 

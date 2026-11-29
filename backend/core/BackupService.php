@@ -450,7 +450,7 @@ class BackupService {
         }
 
         $html = preg_replace_callback(
-            '#/backend/media/[A-Za-z0-9/_\-.]+#',
+            MediaPathHelper::SEARCH_PATTERN,
             function(array $matches) use ($id) {
                 return 'backend/api/endpoints.php?action=view_backup_asset&id=' . rawurlencode($id) . '&path=' . rawurlencode($matches[0]);
             },
@@ -815,7 +815,7 @@ class BackupService {
             return;
         }
 
-        if (preg_match_all('#/backend/media/[A-Za-z0-9/_\-.]+#', $value, $matches)) {
+        if (preg_match_all(MediaPathHelper::SEARCH_PATTERN, $value, $matches)) {
             foreach ($matches[0] as $match) {
                 $normalized = MediaPathHelper::normalizeBackendMediaPath($match);
                 if ($normalized !== null) {

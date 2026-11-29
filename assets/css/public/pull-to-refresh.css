@@ -1,0 +1,98 @@
+.page-root {
+    transform: translateY(var(--pull-refresh-surface-offset, 0px));
+    transition: transform 0.22s ease;
+    will-change: transform;
+}
+
+.pull-refresh-indicator {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 190px;
+    max-width: calc(100vw - 24px);
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-top: 0;
+    border-radius: 0 0 16px 16px;
+    background: rgba(15, 23, 42, 0.92);
+    color: #f8fafc;
+    box-shadow: 0 14px 34px rgba(2, 6, 23, 0.3);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, calc(-100% + var(--pull-refresh-offset, 0px)));
+    transition: transform 0.22s ease, opacity 0.22s ease, box-shadow 0.22s ease;
+}
+
+.pull-refresh-indicator.is-visible {
+    opacity: 1;
+}
+
+.pull-refresh-indicator.is-ready {
+    box-shadow: 0 18px 38px rgba(14, 165, 233, 0.22);
+}
+
+.pull-refresh-indicator__glyph {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.16);
+    color: #bae6fd;
+    font-size: 16px;
+    line-height: 1;
+    transition: transform 0.22s ease, background 0.22s ease, color 0.22s ease;
+}
+
+.pull-refresh-indicator.is-ready .pull-refresh-indicator__glyph {
+    transform: rotate(180deg);
+    background: rgba(14, 165, 233, 0.22);
+    color: #f8fafc;
+}
+
+.pull-refresh-indicator.is-loading .pull-refresh-indicator__glyph {
+    color: transparent;
+    background: rgba(14, 165, 233, 0.22);
+}
+
+.pull-refresh-indicator.is-loading .pull-refresh-indicator__glyph::after {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 2px solid rgba(255, 255, 255, 0.28);
+    border-top-color: #ffffff;
+    border-radius: 999px;
+    animation: pull-refresh-spin 0.8s linear infinite;
+}
+
+.pull-refresh-indicator__label {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@keyframes pull-refresh-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page-root,
+    .pull-refresh-indicator,
+    .pull-refresh-indicator__glyph {
+        transition: none;
+    }
+}

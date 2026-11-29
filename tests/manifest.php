@@ -163,6 +163,13 @@ return [
         'suites' => ['unit', 'service', 'media'],
     ],
     [
+        'id' => 'unit-style-values',
+        'path' => __DIR__ . '/unit/test_style_values.php',
+        'label' => 'StyleValues unit',
+        'description' => 'Prueft die gemeinsame Normalisierung von Farben, Prozentwerten und Bildhintergruenden (Abschnitt, schmales Layout, Iframe-Modal).',
+        'suites' => ['unit', 'render', 'settings'],
+    ],
+    [
         'id' => 'unit-legal-text-sanitizer',
         'path' => __DIR__ . '/unit/test_legal_text_sanitizer.php',
         'label' => 'Legal text sanitizer unit',

@@ -11,6 +11,7 @@ require_once __DIR__ . '/LogService.php';
 require_once __DIR__ . '/MediaPathHelper.php';
 require_once __DIR__ . '/SecurityHelper.php';
 require_once __DIR__ . '/StorageService.php';
+require_once __DIR__ . '/StyleValues.php';
 
 class SettingsService {
 
@@ -205,7 +206,7 @@ class SettingsService {
             }
 
             $color = $themeInput[$key];
-            if ($this->isValidHexColor($color)) {
+            if (StyleValues::isHexColor($color)) {
                 $settings['theme'][$key] = $color;
             }
         }
@@ -282,10 +283,6 @@ class SettingsService {
         }
 
         return $settings;
-    }
-
-    private function isValidHexColor(mixed $value): bool {
-        return is_string($value) && preg_match('/^#[0-9a-fA-F]{6}$/', $value) === 1;
     }
 
     private function normalizeHeaderPlaceholder(mixed $value): ?string {

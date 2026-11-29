@@ -97,6 +97,7 @@ backend/
   data/ media/ archive/ logs/   Laufzeitdaten
 assets/
   css/shared/           Styles der Seite, auch im Editor genutzt
+  js/public/, css/public/   Scripts/Styles nur der veröffentlichten Seite
   css/, js/v2/          Editor und Backup-Verwaltung
 tests/                  Test-Runner, Unit-, Integrations- und E2E-Szenarien
 docs/                   Dokumentation

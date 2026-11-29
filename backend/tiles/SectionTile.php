@@ -168,11 +168,7 @@ class SectionTile extends TileBase {
 
         $backgroundMotionPercent = isset($data['backgroundMotionPercent']) ? (int)$data['backgroundMotionPercent'] : null;
         if ($backgroundMotionPercent === null && isset($data['backgroundAttachment'])) {
-            $backgroundMotionPercent = match ((string)$data['backgroundAttachment']) {
-                'fixed', 'viewport' => 100,
-                'parallax' => 60,
-                default => 0
-            };
+            $backgroundMotionPercent = StyleValues::legacyMotionPercent((string)$data['backgroundAttachment']);
         }
         if ($backgroundMotionPercent !== null && ($backgroundMotionPercent < 0 || $backgroundMotionPercent > 100)) {
             $errors[] = 'Bildbewegung muss zwischen 0 und 100 liegen';
@@ -201,7 +197,7 @@ class SectionTile extends TileBase {
 
         if ($overlayColorEnabled) {
             $overlayColor = trim((string)($data['overlayColor'] ?? '#000000'));
-            if ($overlayColor !== '' && preg_match('/^#[0-9a-fA-F]{6}$/', $overlayColor) !== 1) {
+            if ($overlayColor !== '' && !StyleValues::isHexColor($overlayColor)) {
                 $errors[] = 'Overlay-Farbe muss ein Hex-Wert wie #000000 sein';
             }
 
@@ -226,11 +222,7 @@ class SectionTile extends TileBase {
         $backgroundMode = $this->esc($data['backgroundMode'] ?? 'default');
         $backgroundMotionPercent = isset($data['backgroundMotionPercent']) ? (int)$data['backgroundMotionPercent'] : null;
         if ($backgroundMotionPercent === null && isset($data['backgroundAttachment'])) {
-            $backgroundMotionPercent = match ((string)$data['backgroundAttachment']) {
-                'fixed', 'viewport' => 100,
-                'parallax' => 60,
-                default => 0
-            };
+            $backgroundMotionPercent = StyleValues::legacyMotionPercent((string)$data['backgroundAttachment']);
         }
         if ($backgroundMotionPercent === null || $backgroundMotionPercent < 0 || $backgroundMotionPercent > 100) {
             $backgroundMotionPercent = 0;

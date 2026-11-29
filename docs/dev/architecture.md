@@ -64,6 +64,8 @@ Action-Gruppen sind dünne Wrapper: Parameter lesen, Service aufrufen, Ergebnis 
 | `StorageService` | JSON-Datei-I/O |
 | `LogService` | Logging mit Rotation bei 5 MB |
 | `SecurityHelper` | Sicherheitswarnungen, Rechtstext-Sanitizing, Rechteprüfung |
+| `StyleValues` | gemeinsame Regeln für Farben, Prozentwerte und Bildhintergründe mit Overlay (Abschnitt, schmales Layout, Iframe-Modal) |
+| `MediaPathHelper` | prüft und findet Pfade unter `/backend/media/` |
 
 ## Tile-System
 
@@ -101,7 +103,18 @@ Es gibt genau einen Renderpfad. `GeneratorService` erzeugt das HTML für:
 - die veröffentlichte `index.html` und die Vorschau,
 - den Editor-Canvas, der dieselben Fragmente über `render_all_tiles_html` und `render_canvas_layout` lädt.
 
-Die Payloads dieser Endpunkte sind in `RenderContract` festgelegt; Contract-Tests vergleichen Endpunkt und Generator direkt. Das gemeinsame CSS in `assets/css/shared/` wird in die `index.html` eingebettet und im Editor über `get_canvas_css` geladen, damit beide gleich aussehen.
+Die Payloads dieser Endpunkte sind in `RenderContract` festgelegt; Contract-Tests vergleichen Endpunkt und Generator direkt.
+
+Die `index.html` ist eine einzige, eigenständige Datei; CSS und JS werden beim Generieren eingebettet:
+
+| Quelle | Inhalt | Auch im Editor-Canvas |
+|---|---|---|
+| `assets/css/shared/` | Styles der Seite | ja, über `get_canvas_css` |
+| `backend/tiles/XyzTile.css`, `.js` | Kachel-Styles und -Verhalten | ja, über `get_canvas_css` / `get_canvas_js` |
+| `assets/js/public/contrast.js`, `legal-modal.js` | Textkontrast, Rechtstexte-Modal | ja, über `get_canvas_js` |
+| `assets/js/public/page.js`, `pull-to-refresh.js`, `scheduled-visibility.js`, `assets/css/public/` | Einbettungs-Parameter, Parallax, Einblend-Animation, Pull-to-Refresh, Zeitsteuerung | nein |
+
+Die Dateien in `assets/js/public/` sind klassische Scripts ohne Module; sie landen zusammen in einem `<script>`-Block und teilen sich den globalen Scope.
 
 ## Editor-Frontend
 
