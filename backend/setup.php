@@ -59,6 +59,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Seiten-Titel erforderlich';
     }
     
+    // config.php vor den Daten anlegen: Sobald ein Admin gespeichert ist, leitet das Setup zum Login
+    // weiter, und der Login ohne config.php wieder hierher.
+    if (empty($errors)) {
+        $configFile = __DIR__ . '/config.php';
+        if (!file_exists($configFile) && !@copy(__DIR__ . '/config.example.php', $configFile)) {
+            $errors[] = 'config.php konnte nicht aus config.example.php erstellt werden';
+        } elseif (!$container->configService()->updateMailFromAddress($mailFromAddress)) {
+            $errors[] = 'MAIL_FROM_ADDRESS konnte nicht in config.php gespeichert werden';
+        }
+    }
+
     if (empty($errors)) {
         // Verzeichnisse erstellen mit Fehlerprüfung
         $dirs = RuntimePaths::writableDirectories();
@@ -155,57 +166,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             RuntimePaths::data() . '/tiles.json',
             json_encode([], JSON_PRETTY_PRINT)
         );
-        
-        // config.php erstellen (falls nicht vorhanden)
-        $configFile = __DIR__ . '/config.php';
-        if (!file_exists($configFile)) {
-            $configExample = __DIR__ . '/config.example.php';
-            if (file_exists($configExample)) {
-                // Kopiere config.example.php als config.php
-                if (!copy($configExample, $configFile)) {
-                    $errors[] = 'config.php konnte nicht erstellt werden';
-                }
-            } else {
-                // Fallback: config.php manuell erstellen
-                $configContent = <<<'CONFIG'
-<?php
-/**
- * ZENTRALE KONFIGURATION - Info-Hub
- * Automatisch erstellt durch Setup
- */
-
-// DEBUG_MODE: false für Produktion, true für Entwicklung
-define('DEBUG_MODE', false);
-
-if (DEBUG_MODE) {
-    error_reporting(E_ALL);
-    ini_set('display_errors', '1');
-} else {
-    error_reporting(0);
-    ini_set('display_errors', '0');
-}
-
-define('SESSION_TIMEOUT', 3600);
-define('SESSION_WARNING_BEFORE', 300);
-define('LOGIN_CODE_EXPIRY', 900);
-define('MAX_LOGIN_ATTEMPTS', 3);
-define('LOGIN_LOCKOUT_DURATION', 600);
-define('ADMIN_INVITE_EXPIRY', 3600);
-define('MAIL_FROM_ADDRESS', '');
-define('MAX_IMAGE_SIZE', 5 * 1024 * 1024);
-define('MAX_DOWNLOAD_SIZE', 50 * 1024 * 1024);
-define('ALLOWED_IMAGE_EXTENSIONS', ['jpg', 'jpeg', 'png', 'gif', 'webp']);
-define('ALLOWED_DOWNLOAD_EXTENSIONS', ['pdf', 'docx', 'xlsx', 'zip', 'pptx']);
-CONFIG;
-                if (file_put_contents($configFile, $configContent) === false) {
-                    $errors[] = 'config.php konnte nicht erstellt werden';
-                }
-            }
-        }
-
-        if (empty($errors) && !$container->configService()->updateMailFromAddress($mailFromAddress)) {
-            $errors[] = 'MAIL_FROM_ADDRESS konnte nicht in config.php gespeichert werden';
-        }
         
         if (empty($errors)) {
             // .htaccess in /backend/ NICHT überschreiben wenn bereits vorhanden

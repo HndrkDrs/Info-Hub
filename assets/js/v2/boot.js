@@ -1,7 +1,6 @@
 const bootState = {
     status: 'idle',
     loadedModules: [],
-    loadedScripts: [],
     error: null,
 };
 
@@ -15,9 +14,7 @@ function syncBootDiagnostics() {
 
     root.dataset.v2BootStatus = bootState.status || 'idle';
     root.dataset.v2BootModules = (bootState.loadedModules || []).map((entry) => entry.name).join(',');
-    root.dataset.v2BootLegacyModules = (bootState.loadedScripts || []).map((entry) => entry.name).join(',');
     root.dataset.v2BootModuleUrls = (bootState.loadedModules || []).map((entry) => entry.url).join('|');
-    root.dataset.v2BootLegacyUrls = (bootState.loadedScripts || []).map((entry) => entry.url).join('|');
 
     if (bootState.error) {
         root.dataset.v2BootError = String(bootState.error);
@@ -53,24 +50,6 @@ async function importCoreModule(moduleName) {
     syncBootDiagnostics();
 
     return namespace;
-}
-
-function loadLegacyScript(moduleName) {
-    const scriptUrl = getScriptUrl(moduleName);
-
-    return new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = scriptUrl;
-        script.async = false;
-        script.dataset.v2LegacyModule = moduleName;
-        script.onload = () => {
-            bootState.loadedScripts.push({ name: moduleName, url: scriptUrl });
-            syncBootDiagnostics();
-            resolve();
-        };
-        script.onerror = () => reject(new Error(`Failed to load ${moduleName} from ${scriptUrl}`));
-        document.body.appendChild(script);
-    });
 }
 
 async function boot() {

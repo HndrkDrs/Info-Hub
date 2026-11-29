@@ -16,8 +16,7 @@ $container = $bootstrap['container'];
 
 try {
     $auth = $container->authService();
-    $settingsService = $container->settingsService();
-    $context = new ApiContext($container, $auth, $settingsService);
+    $context = new ApiContext($container);
     $responder = new ApiResponder();
     $actionGroups = [
         new TileApiActions(),

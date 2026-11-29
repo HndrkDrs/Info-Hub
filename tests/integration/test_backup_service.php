@@ -133,4 +133,4 @@ foreach ($cleanupBackupIds as $cleanupBackupId) {
     backupAssert(!empty($deleteSafety['success']), 'Safety backup could not be deleted');
 }
 
-echo "Backup service smoke test passed\n";
+echo "ALL CHECKS PASSED\n";

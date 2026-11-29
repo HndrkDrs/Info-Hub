@@ -1027,54 +1027,6 @@ const V2 = (function() {
         await saveTileAndRefresh(updatedTile);
     }
     
-    async function moveUp() {
-        const id = V2State.getSelectedTileId();
-        if (!id) return;
-        await swapPosition(id, -1);
-    }
-    
-    async function moveDown() {
-        const id = V2State.getSelectedTileId();
-        if (!id) return;
-        await swapPosition(id, 1);
-    }
-    
-    async function swapPosition(tileId, direction) {
-        const tiles = V2State.getTiles();
-        const idx = tiles.findIndex(t => t.id === tileId);
-        if (idx === -1) return;
-        
-        const swapIdx = idx + direction;
-        if (swapIdx < 0 || swapIdx >= tiles.length) return;
-        
-        // Positionen tauschen
-        const positions = tiles.map((t, i) => ({
-            id: t.id,
-            position: (i === idx) ? tiles[swapIdx].position :
-                     (i === swapIdx) ? tiles[idx].position :
-                     t.position
-        }));
-        
-        try {
-            const result = await V2Api.updatePositions(positions);
-            if (result.success) {
-                V2State.setDirty(true);
-                await V2Canvas.reloadAll();
-                // Force re-select: deselect first so selectTile always fires
-                V2State.deselectAll();
-                // Use rAF to let DOM settle before repositioning toolbar
-                requestAnimationFrame(() => {
-                    V2State.selectTile(tileId);
-                });
-            } else {
-                toast('Position ändern fehlgeschlagen: ' + (result.error || ''), 'error');
-            }
-        } catch(err) {
-            console.error('[V2] swapPosition failed:', err);
-            toast('Position ändern fehlgeschlagen', 'error');
-        }
-    }
-    
     // === Publishing ===
     
     let _previewWindow = null;
@@ -1338,7 +1290,6 @@ const V2 = (function() {
         init,
         addTile, editSelectedTile, duplicateSelectedTile, deleteSelectedTile,
         changeSize, changeStyle, changeColor,
-        moveUp, moveDown,
         publish, openPreview, openSettings, logout, quickRestoreLastPublish,
         openContextMenu,
         toast

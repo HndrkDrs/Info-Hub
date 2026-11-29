@@ -102,32 +102,6 @@ const V2Api = (function() {
     }
     
     /**
-     * Eine Tile als HTML rendern (Preview während Editing)
-     */
-    async function renderTile(tileData) {
-        const res = await fetch(getApiUrl(), {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': getCsrfToken()
-            },
-            body: JSON.stringify({
-                action: 'render_tile_html',
-                tile: tileData
-            })
-        });
-        
-        // Fallback: render_tile_html ist POST mit JSON body,
-        // aber endpoints.php liest action aus POST oder GET
-        if (!res.ok) {
-            throw new Error(`Render failed: ${res.status}`);
-        }
-        
-        return await res.json();
-    }
-    
-    /**
      * Tile speichern (neu oder update)
      */
     async function saveTile(tileData) {
@@ -149,10 +123,6 @@ const V2Api = (function() {
     }
     
     // === Settings ===
-    
-    async function getSettings() {
-        return await get('get_settings');
-    }
     
     async function saveSettings(settingsData) {
         return await post('save_settings', { settings: settingsData });
@@ -190,18 +160,6 @@ const V2Api = (function() {
         return await post('quick_restore_last_publish');
     }
     
-    async function preview() {
-        // Preview gibt HTML zurück, kein JSON
-        const url = new URL(getApiUrl(), window.location.href);
-        url.searchParams.set('action', 'preview');
-        
-        const res = await fetch(url.toString(), {
-            credentials: 'same-origin'
-        });
-        
-        return await res.text();
-    }
-    
     // === Session ===
     
     async function extendSession() {
@@ -211,11 +169,11 @@ const V2Api = (function() {
     // === Public API ===
     return {
         get, post,
-        getTiles, renderCanvasLayout, renderTile,
+        getTiles, renderCanvasLayout,
         saveTile, deleteTile, updatePositions,
-        getSettings, saveSettings,
+        saveSettings,
         uploadImage, uploadDownload, uploadHeader, uploadBackground, listFiles,
-        publish, preview, quickRestoreLastPublish,
+        publish, quickRestoreLastPublish,
         extendSession
     };
 })();

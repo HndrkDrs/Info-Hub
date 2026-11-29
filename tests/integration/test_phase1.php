@@ -39,3 +39,4 @@ foreach ($tests as $name => $result) {
 
 echo "\n" . ($allPassed ? 'ALL TESTS PASSED' : 'SOME TESTS FAILED') . "\n";
 echo "HTML length: " . strlen($html) . " bytes\n";
+exit($allPassed ? 0 : 1);

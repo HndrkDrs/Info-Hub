@@ -95,29 +95,4 @@ class LogService {
             rename(self::logFile(), $rotatedName);
         }
     }
-    
-    /**
-     * Liest die letzten N Log-Einträge (für Admin-Panel)
-     * 
-     * @param int $lines Anzahl der Zeilen
-     * @return array Log-Einträge
-     */
-    public static function getRecentLogs(int $lines = 50): array {
-        if (!file_exists(self::logFile())) {
-            return [];
-        }
-        
-        $file = file(self::logFile());
-        $recentLines = array_slice($file, -$lines);
-        
-        $logs = [];
-        foreach ($recentLines as $line) {
-            $decoded = json_decode($line, true);
-            if ($decoded) {
-                $logs[] = $decoded;
-            }
-        }
-        
-        return array_reverse($logs);
-    }
 }

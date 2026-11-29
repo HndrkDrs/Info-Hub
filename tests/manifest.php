@@ -5,8 +5,8 @@ return [
         'id' => 'phase1-render-smoke',
         'path' => __DIR__ . '/integration/test_phase1.php',
         'label' => 'Phase 1 render smoke',
-        'description' => 'Prueft klassische Preview-/Generator-Basics und Shared-CSS-Einbindung.',
-        'suites' => ['smoke', 'render', 'classic', 'integration'],
+        'description' => 'Prueft Preview-/Generator-Basics und Shared-CSS-Einbindung.',
+        'suites' => ['smoke', 'render', 'integration'],
     ],
     [
         'id' => 'phase2-wysiwyg-regression',

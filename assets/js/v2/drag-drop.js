@@ -20,7 +20,6 @@ const V2DragDrop = (function() {
     let _gridEl = null;
     let _draggedEl = null;
     let _draggedId = null;
-    let _enabled = true;
     let _boundGrid = false;
     
     // Auto-Scroll
@@ -84,7 +83,6 @@ const V2DragDrop = (function() {
     // === Drag Events ===
     
     function onDragStart(e) {
-        if (!_enabled) return;
         
         const wrapper = closestWrapper(e.target);
         if (!wrapper) return;
@@ -275,13 +273,8 @@ const V2DragDrop = (function() {
         }
     }
     
-    function setEnabled(enabled) {
-        _enabled = enabled;
-    }
-    
     return {
-        init,
-        setEnabled
+        init
     };
 })();
 

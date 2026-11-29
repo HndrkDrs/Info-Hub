@@ -72,7 +72,6 @@ $sessionWarning = $auth->getSessionWarningBefore();
 $remainingTime = $auth->getRemainingSessionTime();
 
 $v2Modules = ['state', 'api-client', 'media-picker', 'edit-modal', 'settings', 'context-menu', 'canvas', 'drag-drop', 'insert'];
-$v2LegacyModules = [];
 $v2ScriptUrls = [];
 
 foreach (array_merge(['boot'], $v2Modules) as $module) {
@@ -338,7 +337,6 @@ $lastGenerated = $indexExists ? filemtime($indexFile) : null;
             // Settings
             settings: <?= json_encode($settings, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>
             ,
-            v2LegacyModules: <?= json_encode($v2LegacyModules, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>,
             v2ScriptUrls: <?= json_encode($v2ScriptUrls, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>
         };
         

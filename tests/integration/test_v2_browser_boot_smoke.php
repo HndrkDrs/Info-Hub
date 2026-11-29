@@ -47,9 +47,7 @@ try {
 
     $bootStatus = $htmlEl->getAttribute('data-v2-boot-status');
     $bootModules = $htmlEl->getAttribute('data-v2-boot-modules');
-    $bootLegacyModules = $htmlEl->getAttribute('data-v2-boot-legacy-modules');
     $bootModuleUrls = $htmlEl->getAttribute('data-v2-boot-module-urls');
-    $bootLegacyUrls = $htmlEl->getAttribute('data-v2-boot-legacy-urls');
     $bootError = $htmlEl->getAttribute('data-v2-boot-error');
 
     $tileGrid = $dom->getElementById('tileGrid');
@@ -60,8 +58,6 @@ try {
         'Headless browser binary found' => $browserBinary !== '',
         'Boot status is ready' => $bootStatus === 'ready',
         'Boot module list contains all V2 modules' => containsCsvValues($bootModules, ['state', 'api-client', 'media-picker', 'insert', 'drag-drop', 'edit-modal', 'settings', 'context-menu', 'canvas']),
-        'Boot legacy list is empty' => trim($bootLegacyModules) === '',
-        'Boot legacy urls are empty' => trim($bootLegacyUrls) === '',
         'Module URLs include cachebusters' => containsCacheBustedUrls($bootModuleUrls, ['state.js?v=', 'api-client.js?v=', 'media-picker.js?v=', 'insert.js?v=', 'drag-drop.js?v=', 'edit-modal.js?v=', 'settings.js?v=', 'context-menu.js?v=', 'canvas.js?v=']),
         'Boot error is empty' => $bootError === '',
         'HTML still contains module boot script' => $bootScriptFound,
@@ -81,7 +77,6 @@ try {
     if (!$allPass) {
         echo "\nBoot status: {$bootStatus}\n";
         echo "Boot modules: {$bootModules}\n";
-        echo "Boot legacy modules: {$bootLegacyModules}\n";
         echo "Boot error: {$bootError}\n";
     }
 

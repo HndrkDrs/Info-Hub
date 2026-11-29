@@ -464,37 +464,37 @@ class UploadService {
         return false;
     }
 
-            /**
-             * Loest Delete-Request-Parameter in einen validierten Typ und Dateinamen auf.
-             *
-             * @return array{type: string, filename: string}
-             */
-            private function resolveDeleteTarget(?string $type, ?string $filename, ?string $path = null): array {
-                $resolvedType = is_string($type) ? trim($type) : '';
-                $resolvedFilename = is_string($filename) ? trim($filename) : '';
+    /**
+     * Loest Delete-Request-Parameter in einen validierten Typ und Dateinamen auf.
+     *
+     * @return array{type: string, filename: string}
+     */
+    private function resolveDeleteTarget(?string $type, ?string $filename, ?string $path = null): array {
+        $resolvedType = is_string($type) ? trim($type) : '';
+        $resolvedFilename = is_string($filename) ? trim($filename) : '';
 
-                if ($resolvedType === '' && is_string($path) && $path !== '') {
-                    if (preg_match('#/backend/media/(images|downloads|header|backgrounds)/(.+)$#', $path, $matches)) {
-                        $resolvedType = $matches[1];
-                        $resolvedFilename = $matches[2];
-                    }
-                }
-
-                if ($resolvedType === '' || $resolvedFilename === '') {
-                    throw new InvalidArgumentException('Typ und Dateiname erforderlich');
-                }
-
-                return [
-                    'type' => $this->normalizeMediaType($resolvedType),
-                    'filename' => basename($resolvedFilename),
-                ];
+        if ($resolvedType === '' && is_string($path) && $path !== '') {
+            if (preg_match('#/backend/media/(images|downloads|header|backgrounds)/(.+)$#', $path, $matches)) {
+                $resolvedType = $matches[1];
+                $resolvedFilename = $matches[2];
             }
+        }
 
-            private function normalizeMediaType(string $type): string {
-                if (!in_array($type, self::ALLOWED_MEDIA_TYPES, true)) {
-                    throw new InvalidArgumentException('Ungültiger Dateityp');
-                }
+        if ($resolvedType === '' || $resolvedFilename === '') {
+            throw new InvalidArgumentException('Typ und Dateiname erforderlich');
+        }
 
-                return $type;
-            }
+        return [
+            'type' => $this->normalizeMediaType($resolvedType),
+            'filename' => basename($resolvedFilename),
+        ];
+    }
+
+    private function normalizeMediaType(string $type): string {
+        if (!in_array($type, self::ALLOWED_MEDIA_TYPES, true)) {
+            throw new InvalidArgumentException('Ungültiger Dateityp');
+        }
+
+        return $type;
+    }
 }
