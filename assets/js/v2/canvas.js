@@ -1297,14 +1297,13 @@ const V2 = (function() {
 })();
 
 // === Boot ===
-let _v2AutoInitStarted = false;
-
 function autoInitV2WhenReady() {
-    if (_v2AutoInitStarted) {
+    // Am Dokument statt im Modul merken: Browser ohne Import-Maps laden canvas.js zweimal
+    if (document.documentElement.dataset.v2InitStarted) {
         return;
     }
 
-    _v2AutoInitStarted = true;
+    document.documentElement.dataset.v2InitStarted = 'true';
     void V2.init();
 }
 

@@ -53,6 +53,7 @@ try {
     $tileGrid = $dom->getElementById('tileGrid');
     $sessionDisplay = $dom->getElementById('sessionTimeDisplay');
     $bootScriptFound = strpos($html, 'boot.js?v=') !== false;
+    $typePopupCount = (new DOMXPath($dom))->query("//div[@class='v2-type-popup']")->length;
 
     $checks = [
         'Headless browser binary found' => $browserBinary !== '',
@@ -60,6 +61,7 @@ try {
         'Boot module list contains all V2 modules' => containsCsvValues($bootModules, ['state', 'api-client', 'media-picker', 'insert', 'drag-drop', 'edit-modal', 'settings', 'context-menu', 'canvas']),
         'Module URLs include cachebusters' => containsCacheBustedUrls($bootModuleUrls, ['state.js?v=', 'api-client.js?v=', 'media-picker.js?v=', 'insert.js?v=', 'drag-drop.js?v=', 'edit-modal.js?v=', 'settings.js?v=', 'context-menu.js?v=', 'canvas.js?v=']),
         'Boot error is empty' => $bootError === '',
+        'Editor initializes exactly once' => $typePopupCount === 1,
         'HTML still contains module boot script' => $bootScriptFound,
         'Tile grid exists in browser DOM' => $tileGrid instanceof DOMElement,
         'Browser DOM contains rendered tile wrappers' => substr_count($html, 'v2-tile-wrapper') > 0,
@@ -78,6 +80,7 @@ try {
         echo "\nBoot status: {$bootStatus}\n";
         echo "Boot modules: {$bootModules}\n";
         echo "Boot error: {$bootError}\n";
+        echo "Type popups: {$typePopupCount}\n";
     }
 
     echo "\n" . ($allPass ? '🎉 ALL CHECKS PASSED!' : '⚠️ SOME CHECKS FAILED!') . "\n";

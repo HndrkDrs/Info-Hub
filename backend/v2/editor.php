@@ -71,13 +71,17 @@ $sessionTimeout = $auth->getSessionTimeout();
 $sessionWarning = $auth->getSessionWarningBefore();
 $remainingTime = $auth->getRemainingSessionTime();
 
-$v2Modules = ['state', 'api-client', 'media-picker', 'edit-modal', 'settings', 'context-menu', 'canvas', 'drag-drop', 'insert'];
+$v2Modules = ['state', 'api-client', 'media-picker', 'edit-modal', 'settings', 'context-menu', 'canvas', 'drag-drop', 'insert', 'toast'];
 $v2ScriptUrls = [];
+$v2ImportMap = [];
 
 foreach (array_merge(['boot'], $v2Modules) as $module) {
     $filePath = __DIR__ . "/../../assets/js/v2/{$module}.js";
     $version = file_exists($filePath) ? filemtime($filePath) : time();
     $v2ScriptUrls[$module] = "../../assets/js/v2/{$module}.js?v={$version}";
+    // Auch verschachtelte Importe ('./state.js') auf die versionierte URL lenken. Sonst lädt der Browser
+    // jedes Modul zweimal, einmal mit und einmal ohne Cachebuster.
+    $v2ImportMap["../../assets/js/v2/{$module}.js"] = $v2ScriptUrls[$module];
 }
 
 // Dynamische CSS-Variablen aus Settings
@@ -122,6 +126,7 @@ $lastGenerated = $indexExists ? filemtime($indexFile) : null;
     
     <!-- Editor Chrome CSS - NACH Canvas CSS, damit es body/html überschreiben kann -->
     <link rel="stylesheet" href="../../assets/css/editor-v2.css">
+    <script type="importmap"><?= json_encode(['imports' => $v2ImportMap], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
 </head>
 <body>
     <!-- ===== Editor Toolbar ===== -->
