@@ -7,9 +7,6 @@ require_once dirname(__DIR__) . '/sandbox.php';
 TestSandbox::ensure();
 
 require_once __DIR__ . '/../../backend/config.php';
-require_once __DIR__ . '/../../backend/core/LogService.php';
-require_once __DIR__ . '/../../backend/tiles/TileBase.php';
-require_once __DIR__ . '/../../backend/tiles/IframeTile.php';
 
 $tile = new IframeTile();
 

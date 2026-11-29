@@ -6,15 +6,6 @@
  * Nutzt Templates für konsistentes Layout.
  */
 
-require_once __DIR__ . '/LogService.php';
-require_once __DIR__ . '/RenderContract.php';
-require_once __DIR__ . '/RuntimePaths.php';
-require_once __DIR__ . '/SecurityHelper.php';
-require_once __DIR__ . '/StorageService.php';
-require_once __DIR__ . '/StyleValues.php';
-require_once __DIR__ . '/TileRegistry.php';
-require_once __DIR__ . '/TileService.php';
-
 class GeneratorService {
     
     private StorageService $settingsStorage;
@@ -381,9 +372,6 @@ class GeneratorService {
     </div>
 HTML;
     }
-
-
-
 
     
     /**

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../../backend/core/StyleValues.php';
+require_once __DIR__ . '/../../backend/core/autoload.php';
 
 function styleCheck(string $name, bool $condition): bool {
     echo ($condition ? '  ✅ ' : '  ❌ ') . $name . "\n";

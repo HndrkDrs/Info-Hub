@@ -7,7 +7,6 @@ require_once dirname(__DIR__) . '/sandbox.php';
 TestSandbox::ensure();
 chdir(__DIR__ . '/../../');
 
-require_once __DIR__ . '/../../backend/core/GeneratorService.php';
 
 $g = new GeneratorService();
 $html = $g->preview();

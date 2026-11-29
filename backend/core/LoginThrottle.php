@@ -15,8 +15,6 @@
  * des jeweiligen Zeitfensters automatisch verworfen.
  */
 
-require_once __DIR__ . '/StorageService.php';
-
 final class LoginThrottle {
 
     private StorageService $storage;

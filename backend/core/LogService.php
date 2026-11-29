@@ -6,8 +6,6 @@
  * Unterstützt Log-Rotation bei 5MB.
  */
 
-require_once __DIR__ . '/RuntimePaths.php';
-
 class LogService {
 
     private const MAX_SIZE = 5 * 1024 * 1024; // 5MB

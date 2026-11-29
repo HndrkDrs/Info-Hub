@@ -21,11 +21,6 @@ TestSandbox::ensure();
 
 // Bootstrap
 require_once __DIR__ . '/../../backend/config.php';
-require_once __DIR__ . '/../../backend/core/LogService.php';
-require_once __DIR__ . '/../../backend/core/StorageService.php';
-require_once __DIR__ . '/../../backend/core/TileService.php';
-require_once __DIR__ . '/../../backend/core/GeneratorService.php';
-require_once __DIR__ . '/../../backend/tiles/_registry.php';
 
 $passed = 0;
 $failed = 0;

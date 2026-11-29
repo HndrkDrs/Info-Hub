@@ -7,8 +7,6 @@
  * zugreifen muessen.
  */
 
-require_once __DIR__ . '/../tiles/TileBase.php';
-
 class TileRegistry {
 
     private static ?self $shared = null;

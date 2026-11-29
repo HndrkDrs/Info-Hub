@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../backend/core/RuntimePaths.php';
+require_once __DIR__ . '/../backend/core/autoload.php';
 
 /**
  * Laufzeit-Sandbox fuer Tests.

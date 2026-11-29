@@ -7,10 +7,6 @@
  */
 
 $bootstrapMode = 'page';
-$bootstrapServices = [
-    'AuthService',
-    'BackupService',
-];
 $bootstrapMissingConfigRedirect = 'setup.php';
 $bootstrap = require __DIR__ . '/bootstrap.php';
 

@@ -19,9 +19,6 @@
  * - Diese werden automatisch beim Generieren der Seite eingebunden
  */
 
-require_once __DIR__ . '/../core/MediaPathHelper.php';
-require_once __DIR__ . '/../core/StyleValues.php';
-
 abstract class TileBase {
 
     /**

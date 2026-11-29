@@ -19,12 +19,6 @@ $_SERVER['REQUEST_METHOD'] = 'GET';
 $_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? 'localhost:8000';
 $_SERVER['SERVER_NAME'] = $_SERVER['SERVER_NAME'] ?? 'localhost';
 
-require_once __DIR__ . '/../../backend/core/LogService.php';
-require_once __DIR__ . '/../../backend/core/RenderContract.php';
-require_once __DIR__ . '/../../backend/core/StorageService.php';
-require_once __DIR__ . '/../../backend/core/TileService.php';
-require_once __DIR__ . '/../../backend/core/GeneratorService.php';
-require_once __DIR__ . '/../../backend/tiles/_registry.php';
 
 $storage = new StorageService('tiles.json');
 $originalTiles = $storage->read();

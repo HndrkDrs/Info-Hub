@@ -13,10 +13,6 @@
  */
 
 $bootstrapMode = 'setup';
-$bootstrapServices = [
-    'UploadService',
-    'ConfigService',
-];
 $bootstrap = require __DIR__ . '/bootstrap.php';
 
 $container = $bootstrap['container'];

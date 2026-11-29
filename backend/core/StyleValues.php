@@ -6,8 +6,6 @@
  * diese Klasse ist die einzige Stelle, die dessen Werte normalisiert.
  */
 
-require_once __DIR__ . '/MediaPathHelper.php';
-
 final class StyleValues {
 
     public static function isHexColor(mixed $value): bool {

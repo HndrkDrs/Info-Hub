@@ -4,7 +4,6 @@
  *
  * Expected caller variables before require:
  * - $bootstrapMode: page|api|setup
- * - $bootstrapServices: list of service names to require
  * - $bootstrapMissingConfigRedirect: redirect target for page mode
  * - $bootstrapMissingConfigStatus: HTTP status for api mode
  * - $bootstrapMissingConfigMessage: JSON error message for api mode
@@ -12,25 +11,12 @@
  */
 
 $bootstrapMode = $bootstrapMode ?? 'page';
-$bootstrapServices = $bootstrapServices ?? [];
 $bootstrapStartSession = $bootstrapStartSession ?? true;
 $bootstrapBackendRoot = str_replace('\\', '/', __DIR__);
 $bootstrapConfigPath = $bootstrapBackendRoot . '/config.php';
 $bootstrapConfigLoaded = false;
 
-$bootstrapServiceMap = [
-    'AuthService' => 'core/AuthService.php',
-    'BackupService' => 'core/BackupService.php',
-    'ConfigService' => 'core/ConfigService.php',
-    'GeneratorService' => 'core/GeneratorService.php',
-    'LogService' => 'core/LogService.php',
-    'MediaPathHelper' => 'core/MediaPathHelper.php',
-    'SecurityHelper' => 'core/SecurityHelper.php',
-    'SettingsService' => 'core/SettingsService.php',
-    'StorageService' => 'core/StorageService.php',
-    'TileService' => 'core/TileService.php',
-    'UploadService' => 'core/UploadService.php',
-];
+require_once __DIR__ . '/core/autoload.php';
 
 if (file_exists($bootstrapConfigPath)) {
     require_once $bootstrapConfigPath;
@@ -60,8 +46,6 @@ if (file_exists($bootstrapConfigPath)) {
     }
 }
 
-require_once $bootstrapBackendRoot . '/core/SecurityHelper.php';
-
 // Session-Cookie haerten, bevor irgendein Entry-Point oder Service die Session startet.
 // Werte aus config.php (z.B. SameSite=Strict) bleiben erhalten; ergaenzt wird nur, was fehlt.
 // SameSite=Lax als Minimum verhindert, dass Cross-Site-POSTs die Admin-Session mitsenden.
@@ -82,17 +66,6 @@ if ($bootstrapStartSession && session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-foreach ($bootstrapServices as $bootstrapServiceName) {
-    $bootstrapRelativePath = $bootstrapServiceMap[$bootstrapServiceName] ?? null;
-    if ($bootstrapRelativePath === null) {
-        throw new InvalidArgumentException('Unknown bootstrap service: ' . $bootstrapServiceName);
-    }
-
-    require_once $bootstrapBackendRoot . '/' . $bootstrapRelativePath;
-}
-
-require_once $bootstrapBackendRoot . '/core/AppContainer.php';
-
 $bootstrapContainer = new AppContainer($bootstrapBackendRoot, $bootstrapConfigPath);
 
 $bootstrap = [
@@ -109,10 +82,6 @@ unset(
     $bootstrapContainer,
     $bootstrapCookieParams,
     $bootstrapMode,
-    $bootstrapRelativePath,
-    $bootstrapServiceMap,
-    $bootstrapServiceName,
-    $bootstrapServices,
     $bootstrapStartSession
 );
 

@@ -4,8 +4,6 @@ require_once dirname(__DIR__) . '/sandbox.php';
 TestSandbox::ensure();
 
 require_once __DIR__ . '/../../backend/config.php';
-require_once __DIR__ . '/../../backend/core/BackupService.php';
-require_once __DIR__ . '/../../backend/core/GeneratorService.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();

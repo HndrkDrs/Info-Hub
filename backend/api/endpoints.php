@@ -7,34 +7,10 @@
 
 header('Content-Type: application/json; charset=utf-8');
 $bootstrapMode = 'api';
-$bootstrapServices = [
-    'LogService',
-    'AuthService',
-    'TileService',
-    'UploadService',
-    'GeneratorService',
-    'StorageService',
-    'ConfigService',
-    'BackupService',
-    'MediaPathHelper',
-    'SettingsService',
-];
 $bootstrapMissingConfigMessage = 'System nicht konfiguriert. Bitte Setup ausführen.';
 $bootstrap = require __DIR__ . '/../bootstrap.php';
 
 $container = $bootstrap['container'];
-
-require_once __DIR__ . '/ApiErrorHandler.php';
-require_once __DIR__ . '/ApiActionGroupInterface.php';
-require_once __DIR__ . '/ApiResponder.php';
-require_once __DIR__ . '/ApiContext.php';
-require_once __DIR__ . '/actions/TileApiActions.php';
-require_once __DIR__ . '/actions/RenderApiActions.php';
-require_once __DIR__ . '/actions/SettingsApiActions.php';
-require_once __DIR__ . '/actions/AdminApiActions.php';
-require_once __DIR__ . '/actions/UploadApiActions.php';
-require_once __DIR__ . '/actions/BackupApiActions.php';
-require_once __DIR__ . '/actions/SystemApiActions.php';
 
 (new ApiErrorHandler())->register();
 

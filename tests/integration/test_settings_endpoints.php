@@ -6,10 +6,6 @@ require_once dirname(__DIR__) . '/sandbox.php';
 TestSandbox::ensure();
 
 require_once __DIR__ . '/../../backend/config.php';
-require_once __DIR__ . '/../../backend/core/LogService.php';
-require_once __DIR__ . '/../../backend/core/StorageService.php';
-require_once __DIR__ . '/../../backend/core/ConfigService.php';
-require_once __DIR__ . '/../../backend/core/SettingsService.php';
 require_once dirname(__DIR__) . '/api_endpoint_test_helper.php';
 
 function settingsCheck(string $name, bool $condition): bool {

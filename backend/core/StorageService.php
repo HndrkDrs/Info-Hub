@@ -6,9 +6,6 @@
  * Alle anderen Services nutzen diese Klasse.
  */
 
-require_once __DIR__ . '/LogService.php';
-require_once __DIR__ . '/RuntimePaths.php';
-
 class StorageService {
 
     private string $filePath;

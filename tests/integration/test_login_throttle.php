@@ -5,9 +5,6 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/sandbox.php';
 TestSandbox::ensure();
 
-require_once __DIR__ . '/../../backend/core/LogService.php';
-require_once __DIR__ . '/../../backend/core/StorageService.php';
-require_once __DIR__ . '/../../backend/core/LoginThrottle.php';
 
 function throttleCheck(string $name, bool $condition): bool {
     echo ($condition ? '  ✅ ' : '  ❌ ') . $name . "\n";

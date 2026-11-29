@@ -8,10 +8,6 @@
  * Passiert zentral ueber backend/bootstrap.php; Fallback-Werte im Konstruktor bleiben fuer Robustheit bestehen.
  */
 
-require_once __DIR__ . '/LogService.php';
-require_once __DIR__ . '/FileSystemService.php';
-require_once __DIR__ . '/RuntimePaths.php';
-
 class UploadService {
     
     private const ALLOWED_IMAGES = ['jpg', 'jpeg', 'png', 'gif', 'webp'];

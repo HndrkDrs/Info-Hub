@@ -6,13 +6,6 @@
  * damit API-Endpoints nur noch Transport und Response-Mapping uebernehmen.
  */
 
-require_once __DIR__ . '/ConfigService.php';
-require_once __DIR__ . '/LogService.php';
-require_once __DIR__ . '/MediaPathHelper.php';
-require_once __DIR__ . '/SecurityHelper.php';
-require_once __DIR__ . '/StorageService.php';
-require_once __DIR__ . '/StyleValues.php';
-
 class SettingsService {
 
     private StorageService $storage;

@@ -10,7 +10,6 @@ class SystemApiActions implements ApiActionGroupInterface {
             },
 
             'check_permissions' => static function() use ($responder): void {
-                require_once __DIR__ . '/../../core/SecurityHelper.php';
                 $perms = SecurityHelper::checkMediaDirectoryPermissions();
                 $responder->json([
                     'success' => $perms['writable'],

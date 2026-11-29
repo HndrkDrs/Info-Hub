@@ -11,10 +11,6 @@ require_once dirname(__DIR__) . '/sandbox.php';
 TestSandbox::ensure();
 
 require_once __DIR__ . '/../../backend/config.php';
-require_once __DIR__ . '/../../backend/core/LogService.php';
-require_once __DIR__ . '/../../backend/core/StorageService.php';
-require_once __DIR__ . '/../../backend/core/TileService.php';
-require_once __DIR__ . '/../../backend/core/GeneratorService.php';
 
 function definitionCheck(string $name, bool $condition): bool {
     echo ($condition ? '  ✅ ' : '  ❌ ') . $name . "\n";

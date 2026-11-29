@@ -6,13 +6,6 @@
  * gruppiert bestehende Legacy-Dateien aus backend/archive für die UI.
  */
 
-require_once __DIR__ . '/LogService.php';
-require_once __DIR__ . '/FileSystemService.php';
-require_once __DIR__ . '/StorageService.php';
-require_once __DIR__ . '/GeneratorService.php';
-require_once __DIR__ . '/MediaPathHelper.php';
-require_once __DIR__ . '/RuntimePaths.php';
-
 class BackupService {
 
     private const LEGACY_PAIR_WINDOW = 2;

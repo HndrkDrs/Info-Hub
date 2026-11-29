@@ -16,11 +16,6 @@
  * Fallback-Werte im Konstruktor für Robustheit.
  */
 
-require_once __DIR__ . '/LogService.php';
-require_once __DIR__ . '/StorageService.php';
-require_once __DIR__ . '/SecurityHelper.php';
-require_once __DIR__ . '/LoginThrottle.php';
-
 class AuthService {
 
     // Werte aus config.php (mit Fallbacks)

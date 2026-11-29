@@ -6,10 +6,6 @@
  * Nutzt StorageService für Persistenz und Tile-Registry für Validierung.
  */
 
-require_once __DIR__ . '/LogService.php';
-require_once __DIR__ . '/StorageService.php';
-require_once __DIR__ . '/TileRegistry.php';
-
 class TileService {
     
     private StorageService $storage;

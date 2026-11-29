@@ -9,8 +9,6 @@
  * Statische Methoden prüfen mit defined() für Robustheit.
  */
 
-require_once __DIR__ . '/RuntimePaths.php';
-
 class SecurityHelper {
 
     private const LEGAL_TEXT_ALLOWED_TAGS = ['p', 'br', 'strong', 'em', 'b', 'i', 'ul', 'ol', 'li', 'a'];
