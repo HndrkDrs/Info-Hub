@@ -139,6 +139,14 @@ Kontaktdaten mit Crawler-Schutz anzeigen.
 - [ ] **Newsletter-Anbindung** - Mailchimp, CleverReach
 - [ ] **Analytics** - Einfache Statistiken (DSGVO-konform)
 - [ ] **Download-Counter** - Zählt PDF-Downloads
+- [ ] **MCP-Schnittstelle für KI-Assistenten** - Eine KI (z. B. Claude) kann auf einer bestehenden Installation Inhalte direkt anlegen, ändern und anpassen
+  - Grundlage ist die vorhandene JSON-API (`backend/api/endpoints.php`), die bereits alles abdeckt: Tiles laden/speichern/löschen, Positionen, Uploads, Settings, Generieren
+  - **Hürde:** Die API setzt heute Session-Login (Email-Code) und CSRF-Token voraus, beides ist für eine KI ungeeignet
+  - **Baustein 1 - API-Schlüssel:** Im Admin-Bereich erzeugen und widerrufen; Zugriff per `Authorization: Bearer` statt Session/CSRF (deckt die Idee „API-Keys“ oben mit ab)
+  - **Baustein 2 - MCP-Endpunkt:** Zusätzliche PHP-Datei im Backend (Streamable HTTP), die die API-Actions als MCP-Tools anbietet, z. B. `list_tiles`, `save_tile`, `delete_tile`, `update_positions`, `upload_image`, `get_settings`, `publish`; dadurch als Connector in Claude eintragbar, ohne lokalen Zusatzserver
+  - **Baustein 3 - Tile-Schemas:** Felder der Tile-Typen aus `backend/tiles/_registry.php` als Tool-Beschreibung ausliefern, damit die KI weiß, was jeder Typ braucht
+  - **Baustein 4 - Absicherung:** Vor jeder KI-Änderung automatisch ein Backup (bestehender BackupService), Änderungen zuerst nur in der Vorschau, Live-Schaltung nur über einen eigenen `publish`-Aufruf; Änderungen im Log mit Schlüsselname vermerken
+  - Geschätzter Aufwand: ein bis zwei Abende
 
 ---
 
@@ -177,4 +185,4 @@ Wir verwenden [Semantic Versioning](https://semver.org/):
 
 ---
 
-*Letzte Aktualisierung: Januar 2026*
+*Letzte Aktualisierung: Dezember 2026*
