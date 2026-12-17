@@ -108,6 +108,20 @@ Kontaktdaten mit Crawler-Schutz anzeigen.
 - [ ] **Tile-Templates** - Vorgefertigte Tile-Kombinationen
 - [ ] **Copy/Paste zwischen Instanzen** - Tiles zwischen Info-Hubs kopieren
 
+### Struktur & Layout
+
+- [ ] **Multipage-Modus (simulierte Unterseiten)** - Look & Feel einer mehrseitigen Website, technisch weiterhin eine einzige generierte HTML-Datei
+  - Neue Seite wird im Editor angelegt wie ein Abschnitt (Section-Tile); innerhalb der Seite lassen sich alle Tiles wie gewohnt verschachteln, auch Seiten in Seiten
+  - Darstellung als Fullscreen-Modal unterhalb der Kopfleiste, ergänzt um eine einfache Menüführung (Navigation/Zurück)
+  - Eigene URL pro Unterseite per Hash (z. B. `#/anmeldung`), damit Browser-Zurück, Teilen und Lesezeichen funktionieren
+  - Verlinkung: eigene Kachel „Seiten-Link“ mit Auswahl der Unterseite; zusätzlich Unterseiten als Ziel in Bild- und Link-Tiles wählbar
+  - Passt zum Konzept „eine Datei, ein Renderer“; offen: Umgang mit Zeitsteuerung/Visibility ganzer Seiten und SEO der Unterseiten
+- [ ] **Feineres Positionierungssystem** - Ablösung des festen 4-Spalten-Rasters (heute 4 → 2 → 1 Spalten, Größen small/medium/large/full)
+  - Feineres Raster (z. B. 12 Spalten) oder Flexbox-basiert
+  - Kacheln einzeln mittig setzen können, ohne leere Platzhalter-Kacheln links und rechts
+  - Eine mittig gesetzte Kachel bleibt auch auf schmaleren Bildschirmen mittig und allein in ihrer Zeile, statt umzubrechen
+  - Bestehende Größen (small/medium/large/full) müssen automatisch ins neue Raster übersetzt werden, damit vorhandene Installationen unverändert aussehen
+
 ### Design & Theming
 
 - [ ] **Dark Mode** - Dunkles Farbschema
