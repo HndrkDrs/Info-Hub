@@ -27,6 +27,7 @@ Legende: **Ja** vorhanden, **Teilweise** mit Lücken, **Nein** fehlt.
 | Ausgabe | Impressum/Datenschutz als Link oder Modal, `/impressum`, `/datenschutz` | Ja | `legal`-Settings |
 | Ausgabe | Einbetten per `?embedded=true`, `?style=clean,minimalbox` | Ja | `GeneratorService` |
 | KI | MCP-Schnittstelle: Kacheln und Unterseiten bearbeiten, Bilder hochladen, veröffentlichen | Ja | `backend/mcp.php`, `McpTools` |
+| KI | Vorschau als Bild je Seite, Computer oder Handy | Optional, braucht Browser oder Cloudflare | `preview_page`, `ScreenshotService` |
 | KI | API-Schlüssel anlegen und widerrufen | Ja | `ApiKeyService`, Settings-Dialog |
 
 ## Editor

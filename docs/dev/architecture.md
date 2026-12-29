@@ -33,7 +33,7 @@ Tests setzen `INFOHUB_RUNTIME_ROOT`, um alle Pfade in eine Sandbox umzulenken. D
 ## Schichten
 
 ```text
-Entry-Points     login.php, setup.php, backup.php, v2/editor.php, api/endpoints.php, mcp.php
+Entry-Points     login.php, setup.php, backup.php, v2/editor.php, api/endpoints.php, mcp.php, preview.php
       │          laden bootstrap.php (Config, Autoloader, Session)
       ▼
 AppContainer     Composition Root: erzeugt Services lazy, einmal pro Request
@@ -185,12 +185,15 @@ Restore-Modi: `editor` (Kacheln, Unterseiten, Settings, Medien), `site` (veröff
 | `McpTools` | Werkzeuge: Beschreibung, Eingabeprüfung, Aufruf der Services, Backup, Log |
 | `TileDataSchema` | leitet JSON Schemas aus `TileBase::getFieldMeta()` ab; neue Kachel-Typen erscheinen ohne weitere Pflege |
 | `JsonSchema` | prüft Eingaben gegen diese Schemas |
+| `PreviewService` | signierte Adressen für `preview.php` und die Rahmenseite für Bilder |
+| `ScreenshotService` | Bild einer Adresse, aus einem Browser auf dem Server oder von Cloudflare |
 
 - **Versionen:** Der Server bedient die Versionen mit Handshake (`2025-06-18`, `2025-11-25`) und die zustandslose ab `2026-07-28` an derselben Adresse. Beim Anheben einer Version hilft `mcp-server`, dessen Erwartungen aus der Spezifikation stammen.
 - **Strenge Eingaben:** Ein Wert vom falschen Typ, z.B. eine Liste als Titel, würde sonst erst beim Veröffentlichen auffallen und dort die ganze Website blockieren.
 - **Backup:** Vor der ersten Änderung einer Serie entsteht ein Backup, außerdem vor jedem Löschen. Eine Serie endet nach 30 Minuten Pause oder sobald jemand anderes etwas ändert. Ein Backup je Einzeländerung würde bei jeder Kachel alle Medien kopieren.
 - **Veröffentlichen** ist ein eigenes Werkzeug. Alles andere ändert nur den Editor-Stand.
 - **Gleichzeitigkeit:** Schreibende Werkzeuge und schreibende API-Actions laufen unter derselben Sperre (`FileLock`, `content`).
+- **Vorschau-Bilder:** `preview_page` nimmt nicht die Website selbst auf, sondern eine Rahmenseite mit einem iframe. Per Kommandozeile kann Chrome weder schmaler als 500 Pixel werden noch eine gescrollte Seite aufnehmen. Ein Aufruf liefert genau ein Bild, weil claude.ai je Antwort nur rund 150.000 Zeichen annimmt.
 - **Nicht angeboten:** Admins, Schlüssel, Einstellungen ändern, Dateien löschen, Backups wiederherstellen.
 
 Neues Werkzeug: Eintrag in `McpTools::describeTools()` ergänzen und in `test_mcp_tools.php` abdecken.
@@ -201,6 +204,7 @@ Neues Werkzeug: Eintrag in `McpTools::describeTools()` ergänzen und in `test_mc
 - Session-Cookie `HttpOnly`, `SameSite` (Standard `Lax`), `Secure` unter HTTPS, Strict Mode; Session-ID wird nach dem Login erneuert.
 - Schreibende API-Actions verlangen POST und ein CSRF-Token.
 - `mcp.php` verlangt einen API-Schlüssel im Header und außer auf localhost HTTPS. Gespeichert wird nur der Hash; wird ein Admin entfernt, sind auch dessen Schlüssel gesperrt.
+- `preview.php` zeigt den unveröffentlichten Stand ohne Login, aber nur mit einem Token, das 15 Minuten gilt. Es ist mit dem API-Schlüssel signiert, der es angefordert hat, und verfällt mit dessen Widerruf.
 - Uploads werden nach Endung und MIME-Typ geprüft.
 - `.htaccess`-Dateien sperren `backend/data/`, `backend/logs/`, JSON-Dateien und interne PHP-Verzeichnisse.
 - `SecurityHelper` warnt im Login und Editor bei aktivem `DEBUG_MODE`, fehlendem HTTPS oder sichtbaren PHP-Fehlern.

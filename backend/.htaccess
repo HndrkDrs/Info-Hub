@@ -44,7 +44,8 @@ Options -Indexes
     # - v2/editor.php
     # - api/endpoints.php
     # - mcp.php
-    RewriteRule "^(?:login\.php|setup\.php|editor\.php|backup\.php|v2/editor\.php|api/endpoints\.php|mcp\.php)$" - [L]
+    # - preview.php
+    RewriteRule "^(?:login\.php|setup\.php|editor\.php|backup\.php|v2/editor\.php|api/endpoints\.php|mcp\.php|preview\.php)$" - [L]
     
     # Alle anderen vorhandenen PHP-Dateien im Backend direkt blockieren
     RewriteCond %{REQUEST_FILENAME} -f
@@ -53,5 +54,5 @@ Options -Indexes
 
 # Absicht:
 # - login.php / setup.php / editor.php / backup.php / v2/editor.php bleiben erreichbar
-# - api/endpoints.php und mcp.php bleiben erreichbar
+# - api/endpoints.php, mcp.php und preview.php bleiben erreichbar
 # - interne Services, Tiles, Templates und Daten bleiben von außen blockiert

@@ -163,9 +163,9 @@ final class McpServer {
         }
 
         // Fehler eines Werkzeugs sind Ergebnisse, keine Protokollfehler: So kann die KI darauf reagieren.
-        [$isError, $text] = $this->tools->call($name, $params['arguments'] ?? [], $key);
+        [$isError, $content] = $this->tools->call($name, $params['arguments'] ?? [], $key);
 
-        return $this->result($id, $envelope + ['content' => [['type' => 'text', 'text' => $text]], 'isError' => $isError]);
+        return $this->result($id, $envelope + ['content' => $content, 'isError' => $isError]);
     }
 
     private function authenticate(array $server): ?array {

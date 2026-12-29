@@ -84,3 +84,16 @@ define('ALLOWED_IMAGE_EXTENSIONS', ['jpg', 'jpeg', 'png', 'gif', 'webp']);
 
 // Erlaubte Download-Erweiterungen
 define('ALLOWED_DOWNLOAD_EXTENSIONS', ['pdf', 'docx', 'xlsx', 'zip', 'pptx']);
+
+// ============================================
+// VORSCHAU-BILDER FÜR KI-ASSISTENTEN (optional)
+// ============================================
+// Ohne Angabe bekommt der Assistent nur einen Link zur Vorschau. Anleitung: docs/dev/deployment.md
+
+// Weg 1: Pfad zu Chrome, Chromium oder Edge auf diesem Server, z.B. '/usr/bin/chromium'
+define('SCREENSHOT_BROWSER', '');
+
+// Weg 2, z.B. für Shared Hosting: Cloudflare Browser Run.
+// Der Dienst ruft die Vorschau auf und sieht dabei auch unveröffentlichte Inhalte.
+define('CLOUDFLARE_ACCOUNT_ID', '');
+define('CLOUDFLARE_API_TOKEN', '');

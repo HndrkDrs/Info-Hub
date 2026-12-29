@@ -82,6 +82,18 @@ class AppContainer {
         });
     }
 
+    public function previewService(): PreviewService {
+        return $this->service('preview', function(): PreviewService {
+            return new PreviewService($this->apiKeyService());
+        });
+    }
+
+    public function screenshotService(): ScreenshotService {
+        return $this->service('screenshot', static function(): ScreenshotService {
+            return ScreenshotService::fromConfig();
+        });
+    }
+
     public function settingsService(): SettingsService {
         return $this->service('settings', function(): SettingsService {
             return new SettingsService($this->storage('settings.json'), $this->configService());

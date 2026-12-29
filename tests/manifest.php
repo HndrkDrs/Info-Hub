@@ -198,6 +198,13 @@ return [
         'suites' => ['api', 'mcp', 'integration'],
     ],
     [
+        'id' => 'mcp-preview',
+        'path' => __DIR__ . '/integration/test_mcp_preview.php',
+        'label' => 'MCP preview screenshots',
+        'description' => 'Prueft die signierte Vorschau-Adresse und Bilder aus dem Headless-Browser und vom nachgestellten Screenshot-Dienst.',
+        'suites' => ['api', 'auth', 'browser', 'render', 'mcp', 'integration'],
+    ],
+    [
         'id' => 'system-endpoints',
         'path' => __DIR__ . '/integration/test_system_endpoints.php',
         'label' => 'System endpoints contract',

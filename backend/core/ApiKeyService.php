@@ -98,6 +98,21 @@ class ApiKeyService {
         return null;
     }
 
+    /**
+     * Signiert einen Text im Namen eines Schluessels. Der Hash dient als Geheimnis, er verlaesst den Server nie.
+     *
+     * @return string|null null, wenn es den Schluessel nicht (mehr) gibt
+     */
+    public function sign(string $id, string $text): ?string {
+        foreach ($this->storage->read() as $key) {
+            if ($key['id'] === $id) {
+                return hash_hmac('sha256', $text, $key['hash']);
+            }
+        }
+
+        return null;
+    }
+
     private function touch(array $key): void {
         if ($key['lastUsed'] !== null && time() - (int) strtotime($key['lastUsed']) < self::LAST_USED_RESOLUTION) {
             return;
