@@ -64,7 +64,8 @@ class AppContainer {
             return new GeneratorService(
                 $this->tileRegistry(),
                 $this->tileService(),
-                $this->storage('settings.json')
+                $this->storage('settings.json'),
+                $this->pageService()
             );
         });
     }

@@ -1,0 +1,84 @@
+<body class="narrow-layout">
+    <div class="pull-refresh-indicator" id="pullRefreshIndicator" aria-live="polite" aria-atomic="true">
+        <span class="pull-refresh-indicator__glyph" aria-hidden="true">↓</span>
+        <span class="pull-refresh-indicator__label">Zum Neuladen ziehen</span>
+    </div>
+    <div class="page-root" id="pageRoot">
+<div class="page-shell"><div class="page-shell__backdrop"><div class="page-shell__backdrop-media" aria-hidden="true"></div><div class="page-shell__surface">
+    <header class="site-header">
+        <div class="header-image">
+            <img src="/backend/media/header/kopf.jpg" alt="" class="header-image-main" fetchpriority="high" decoding="async" loading="eager" style="object-position: center center;">
+        </div>
+        <h1 class="site-title">Referenz</h1>
+    </header>
+
+    <main class="page-sections">
+<section class="page-section page-section--default page-section--implicit" data-section-id="section_implicit_0" style="--section-background-color:transparent;--section-background-image:none;--section-background-size:cover;--section-background-repeat:no-repeat;--section-background-attachment:scroll;--section-overlay-color:#000000;--section-overlay-opacity:0;--section-background-blur:0px;--section-background-scale:1;--section-motion-factor:0;--section-motion-height:112vh;--section-motion-top:-6vh;">
+    <div class="page-section__background" aria-hidden="true"></div>
+    <div class="page-section__surface">
+        <div class="tile-grid">
+<div class="tile tile-infobox size-medium style-card color-accent1" data-tile-id="tile_1">
+<div class="infobox-content align-left">
+<h3>Info</h3>
+<p>Text</p>
+</div>
+</div>
+        </div>
+    </div>
+</section>
+<section class="page-section page-section--accent2 page-section--marked" data-section-id="section_tile_2" data-section-marker-id="tile_2" style="--section-background-color:var(--accent-color-2);--section-background-image:none;--section-background-size:cover;--section-background-repeat:no-repeat;--section-background-attachment:scroll;--section-overlay-color:#000000;--section-overlay-opacity:0;--section-background-blur:0px;--section-background-scale:1;--section-motion-factor:0;--section-motion-height:112vh;--section-motion-top:-6vh;">
+    <div class="page-section__background" aria-hidden="true"></div>
+    <div class="page-section__surface">
+        <div class="tile-grid">
+<div class="tile tile-link size-large style-flat color-default" data-tile-id="tile_3">
+<a href="https://example.com" target="_blank" rel="noopener noreferrer" class="link-card link-external">
+<div class="link-header">
+    <h3 class="link-title">Link</h3>
+    <span class="link-icon-circle">🔗</span>
+</div>
+<div class="link-content">
+    <span class="link-cta">→ Mehr erfahren<span class="external-icon">↗</span></span>
+</div>
+<span class="link-domain">example.com</span>
+</a>
+</div>
+        </div>
+    </div>
+</section>
+
+    </main>
+
+<footer class="site-footer"><div class="site-footer__text">Fuß</div><div class="site-footer__legal-actions" aria-label="Rechtliche Hinweise"><a class="site-footer__legal-button" href="/impressum" data-legal-key="imprint" data-legal-mode="text">Impressum</a></div></footer>
+</div></div></div>
+    </div>
+
+    <!-- Iframe Modal -->
+    <div class="iframe-modal" id="iframe-modal">
+        <div class="iframe-modal-content iframe-modal-content--bg-default iframe-modal-content--motion-fixed">
+            <div class="iframe-modal-header iframe-modal-header--default">
+                <h3 class="iframe-modal-title" id="iframe-modal-title">Formular</h3>
+                <button type="button" class="iframe-modal-close" data-iframe-close>&times;</button>
+            </div>
+            <div class="iframe-modal-body">
+                <iframe src="" id="iframe-modal-frame"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lightbox -->
+    <div class="lightbox" id="lightbox">
+        <span class="lightbox-close" data-lightbox-close role="button" tabindex="0" aria-label="Bildansicht schließen">&times;</span>
+        <img src="" alt="" id="lightbox-img">
+    </div>
+
+    <div class="legal-modal" id="legal-modal" aria-hidden="true">
+        <div class="legal-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="legal-modal-title">
+            <div class="legal-modal__header">
+                <h2 class="legal-modal__title" id="legal-modal-title">Rechtliche Hinweise</h2>
+                <button type="button" class="legal-modal__close" data-legal-modal-close aria-label="Dialog schließen">&times;</button>
+            </div>
+            <div class="legal-modal__body" id="legal-modal-body"></div>
+        </div>
+        <template id="legal-template-imprint" data-legal-title="Impressum"><p>Müller</p></template>
+    </div>
+

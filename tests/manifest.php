@@ -44,6 +44,20 @@ return [
         'suites' => ['pages', 'contracts', 'api', 'integration'],
     ],
     [
+        'id' => 'multipage-render',
+        'path' => __DIR__ . '/integration/test_multipage_render.php',
+        'label' => 'Multipage render',
+        'description' => 'Veroeffentlichte Seite mit Unterseiten: Menue, Seitenbloecke, Sichtbarkeit; ohne Unterseiten unveraendert.',
+        'suites' => ['pages', 'render', 'integration'],
+    ],
+    [
+        'id' => 'multipage-browser',
+        'path' => __DIR__ . '/integration/test_multipage_browser.php',
+        'label' => 'Multipage browser navigation',
+        'description' => 'Seitenwechsel, Browser-Historie, Menue und Zeitsteuerung im Headless-Browser.',
+        'suites' => ['pages', 'frontend', 'browser'],
+    ],
+    [
         'id' => 'timezone',
         'path' => __DIR__ . '/integration/test_timezone.php',
         'label' => 'Timezone bootstrap',
