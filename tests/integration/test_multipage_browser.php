@@ -30,6 +30,8 @@ $tile = static fn(string $id, ?string $pageId, array $data = [], string $type = 
     $tile('start', null), $tile('a', 'freizeit'), $tile('b', 'anmeldung'), $tile('c', 'vorbeikind'),
     // Zeitgesteuerte Kachel auf einer inaktiven Seite: scheduled-visibility.js darf die Seite nicht einblenden
     ['visibilitySchedule' => ['showFrom' => '2020-01-01T00:00']] + $tile('d', 'freizeit'),
+    ['position' => 20] + $tile('linkda', null, ['page' => 'freizeit'], 'pagelink'),
+    ['position' => 30] + $tile('linkweg', null, ['page' => 'vorbei'], 'pagelink'),
 ]);
 
 finishBrowserTest(runBrowserHarness('multipage_site.php', 8031));

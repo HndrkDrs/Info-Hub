@@ -38,6 +38,14 @@
         document.querySelectorAll('[data-nav-page]').forEach((item) => {
             item.hidden = byId.get(item.dataset.navPage)?.hidden === true;
         });
+        // Links in Kacheln, deren Ziel gerade nicht sichtbar ist. Eigene Klasse statt style.display,
+        // das gehoert der Zeitsteuerung der Kacheln (scheduled-visibility.js)
+        document.querySelectorAll('.tile a[href^="#/"]').forEach((link) => {
+            const target = pages.find((page) => page.dataset.pageSlug === link.getAttribute('href').slice(2));
+            const unavailable = target?.hidden === true;
+            (link.closest('.tile-pagelink') || link).classList.toggle('is-target-unavailable', unavailable);
+            link.tabIndex = unavailable ? -1 : 0;
+        });
     }
 
     // === Adresse ===

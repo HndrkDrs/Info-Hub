@@ -691,6 +691,10 @@ body.v2-page-reloading #tileToolbar {
     display: block;
 }
 
+.v2-canvas-header:has(+ #canvasNav:not(:empty)) .site-header {
+    margin-bottom: 0;
+}
+
 html.is-subpage .v2-canvas-header {
     display: none;
 }

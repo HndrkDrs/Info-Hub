@@ -2,7 +2,7 @@ import V2State from './state.js';
 import V2Api from './api-client.js';
 import V2EditModal from './edit-modal.js';
 import { V2Canvas } from './canvas.js';
-import { getStartData } from './tile-defaults.js';
+import { createDraftTile } from './tile-defaults.js';
 import { showToast } from './toast.js';
 
 /**
@@ -488,7 +488,7 @@ const V2Insert = (function() {
             }
         }
         
-        const newTile = createDraftTile(type, position, types[type] || {});
+        const newTile = createDraftTile(type, types[type] || {}, position, V2State.getPageId());
 
         // Fehlt nach den Startwerten noch ein Pflichtfeld, zuerst das Formular öffnen
         if (hasEmptyRequiredField(newTile.data, types[type]?.fieldMeta || {})) {
@@ -514,22 +514,6 @@ const V2Insert = (function() {
         }
     }
     
-    /**
-     * Baut eine neue Kachel aus der Typ-Definition (TileBase::getEditorDefinition()).
-     */
-    function createDraftTile(type, position, typeDef) {
-        const layout = typeDef.defaultLayout || { size: 'medium', style: 'card' };
-        return {
-            type: type,
-            position: position,
-            pageId: V2State.getPageId(),
-            size: layout.size,
-            style: layout.style,
-            colorScheme: 'default',
-            data: getStartData(type, typeDef)
-        };
-    }
-
     function hasEmptyRequiredField(data, fieldMeta) {
         return Object.entries(fieldMeta).some(([fieldName, meta]) => {
             const value = data[fieldName];

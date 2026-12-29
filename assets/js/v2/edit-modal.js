@@ -2,6 +2,7 @@ import V2State from './state.js';
 import V2Api from './api-client.js';
 import V2MediaPicker from './media-picker.js';
 import V2, { V2Canvas } from './canvas.js';
+import { getPageTargets } from './page-tree.js';
 import { showToast } from './toast.js';
 
 /**
@@ -257,6 +258,9 @@ const V2EditModal = (function() {
             case 'select':
                 input = _buildSelect(fieldName, meta, value);
                 break;
+            case 'page':
+                input = _buildPageSelect(fieldName, meta, value);
+                break;
             case 'range':
                 input = _buildRange(fieldName, meta, value);
                 wrapper.appendChild(input);
@@ -451,6 +455,29 @@ const V2EditModal = (function() {
         }
 
         return input;
+    }
+
+    /**
+     * Auswahl einer Zielseite. Ein Ziel, das es nicht mehr gibt, bleibt erkennbar statt still zu verschwinden.
+     */
+    function _buildPageSelect(fieldName, meta, value) {
+        const select = document.createElement('select');
+        select.className = 'v2-field-input v2-field-select';
+        select.id = 'field-' + fieldName;
+        select.name = fieldName;
+        select.required = Boolean(meta.required);
+
+        const targets = getPageTargets();
+        select.append(new Option(meta.required ? 'Bitte wählen' : 'Keine', ''));
+        targets.forEach((target) => {
+            select.append(new Option('\u00a0\u00a0'.repeat(target.depth) + target.title, target.value));
+        });
+        if (value && !targets.some((target) => target.value === value)) {
+            select.append(new Option('Zielseite fehlt', value));
+        }
+        select.value = value || '';
+
+        return select;
     }
 
     function _buildTextarea(fieldName, meta, value) {

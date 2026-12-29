@@ -3,6 +3,7 @@ import V2Api from './api-client.js';
 import V2Settings from './settings.js';
 import { askBeforeDelete } from './delete-dialog.js';
 import { tileHasContent } from './tile-defaults.js';
+import { getPage, isPublished } from './page-tree.js';
 import { showToast } from './toast.js';
 
 /**
@@ -1185,11 +1186,11 @@ const V2 = (function() {
     }
     
     function openPreview() {
-        const page = V2State.getPages().find((candidate) => candidate.id === V2State.getPageId());
+        const page = getPage(V2State.getPageId());
         // Zeitstempel: Unterscheidet sich nur der #-Teil, lädt ein offenes Vorschaufenster nicht neu
         const url = `${V2_CONFIG.apiUrl}?action=preview&t=${Date.now()}`;
         _previewWindow = window.open(page ? `${url}#/${page.slug}` : url, 'infohub_preview');
-        if (page && !_interactiveModules.pages.isPublished(page)) {
+        if (page && !isPublished(page)) {
             toast('Diese Seite ist ausgeblendet, die Vorschau zeigt die Startseite', 'warning');
         }
     }

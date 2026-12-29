@@ -163,6 +163,15 @@ html.js .site-page:not(.is-active),
     display: none;
 }
 
+/* Zielseite gerade durch Zeitsteuerung unsichtbar */
+.tile-pagelink.is-target-unavailable {
+    display: none;
+}
+
+a.is-target-unavailable {
+    pointer-events: none;
+}
+
 .site-page:focus,
 .site-page__title:focus {
     outline: none;

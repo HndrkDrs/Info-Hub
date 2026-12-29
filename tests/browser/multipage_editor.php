@@ -125,6 +125,8 @@ const submit = (selector) => $(selector).closest('form').requestSubmit($(selecto
         await until(() => $('dialog.v2-page-dialog[open]'), 'Seitendialog');
         check('Neue Seite: Standardwerte', [$('[name="inMenu"]').checked, $('[name="visible"]').checked, $('[name="parentId"]').value], [true, true, '']);
         $('[name="title"]').value = 'Kontakt';
+        $('[name="inMenu"]').checked = false;
+        $('[name="linkHere"]').checked = true;
         $('[name="slug"]').value = 'freizeit';
         submit('dialog button[value="save"]');
         await until(() => $('.v2-dialog-error').textContent !== '', 'Fehlermeldung');
@@ -132,7 +134,20 @@ const submit = (selector) => $(selector).closest('form').requestSubmit($(selecto
         $('[name="slug"]').value = '';
         submit('dialog button[value="save"]');
         await until(() => path() === 'Start › Kontakt' && $('.v2-empty-grid'), 'Neue Seite offen');
-        check('Neue Seite steht im Menü', $$('#canvasNav #siteNavList > li > a').map((link) => link.textContent), ['Start', 'Freizeit', 'Kontakt']);
+        check('Neue Seite ohne Haken steht nicht im Menü', $$('#canvasNav #siteNavList > li > a').map((link) => link.textContent), ['Start', 'Freizeit']);
+        const contactId = openPageId();
+        const inserted = (await serverTiles()).find((tile) => tile.type === 'pagelink');
+        check('Seitenlink liegt am Ende der vorher offenen Seite', [inserted?.data.page, inserted?.pageId ?? null, inserted?.position], [contactId, null, 30]);
+        const notes = (id) => $$(`[data-tree-page="${id}"] .v2-page-tree__note`).map((note) => note.textContent);
+        check('Verlinkte Seite ohne Menüpunkt ist erreichbar', notes(contactId), ['Nicht im Menü']);
+
+        // Formular des Seitenlinks
+        await (await module('pages')).open(null);
+        const editModal = await module('edit-modal');
+        editModal.open((await module('state')).getTileById(inserted.id));
+        check('Seitenlink: Auswahl zeigt den Seitenbaum', [...$('#field-page').options].map((option) => option.textContent.replace(/\u00a0/g, '-')), ['Bitte wählen', 'Start', 'Freizeit', '--Anmeldung', 'Kontakt']);
+        check('Seitenlink: Ziel ist vorausgewählt', $('#field-page').value, contactId);
+        editModal.close();
 
         // Dialog: Bearbeiten, eigene Unterseiten sind keine moeglichen Eltern
         (await module('pages')).open('freizeit');
@@ -140,6 +155,7 @@ const submit = (selector) => $(selector).closest('form').requestSubmit($(selecto
         check('Knopf zum Bearbeiten ist sichtbar', $('.v2-page-bar__actions [data-page-action="edit"]').getClientRects().length, 1);
         $('.v2-page-bar__actions [data-page-action="edit"]').click();
         await until(() => $('dialog.v2-page-dialog[open]'), 'Seitendialog');
+        check('Seitenlink wird nur beim Anlegen angeboten', $('[name="linkHere"]'), null);
         check('Übergeordnete Seite bietet keine eigenen Unterseiten an', [...$('[name="parentId"]').options].map((option) => option.textContent.trim()), ['Start (oberste Ebene)', 'Kontakt']);
 
         // Loeschen: "Verschieben" ist vorausgewaehlt
@@ -147,10 +163,20 @@ const submit = (selector) => $(selector).closest('form').requestSubmit($(selecto
         await until(() => $('dialog.v2-delete-dialog[open]'), 'Loeschdialog');
         check('Löschen nennt Umfang, Verschieben ist vorausgewählt', [/4 Kacheln/.test($('dialog.v2-delete-dialog').textContent), /1 Unterseite/.test($('dialog.v2-delete-dialog').textContent), win().document.activeElement.value], [true, true, 'move']);
         win().document.activeElement.click();
-        await until(() => path() === 'Start' && canvas().length === 5, 'Kacheln auf dem Start');
+        await until(() => path() === 'Start' && canvas().length === 6, 'Kacheln auf dem Start');
         tiles = await serverTiles();
-        check('Verschieben erhält alle Inhalte', [positions(tiles, null).length, positions(tiles, 'anmeldung').length], [5, 1]);
+        check('Verschieben erhält alle Inhalte', [positions(tiles, null).length, positions(tiles, 'anmeldung').length], [6, 1]);
         check('Startkacheln stehen weiter vorn', canvas().slice(0, 2), ['start1', 'start2']);
+
+        // Verlinkte Seite loeschen: Der Dialog nennt die betroffenen Links
+        $(`[data-tree-page="${contactId}"] [data-page-action="edit"]`).click();
+        await until(() => $('dialog.v2-page-dialog[open]'), 'Seitendialog');
+        $('dialog button[value="delete"]').click();
+        await until(() => $('dialog.v2-delete-dialog[open]'), 'Loeschdialog');
+        check('Löschen nennt Links, die ihr Ziel verlieren', /1 Link auf diese Seite verliert sein Ziel/.test($('dialog.v2-delete-dialog').textContent), true);
+        $('dialog.v2-delete-dialog button[value="delete"]').click();
+        await until(() => /Zielseite fehlt/.test($('#tileGrid').textContent), 'Hinweis am Seitenlink');
+        check('Seitenlink ohne Ziel zeigt es im Editor', $(`[data-tile-id="${inserted.id}"] .pagelink-missing`) !== null, true);
     } catch (error) {
         results.Abbruch = error.stack;
     }

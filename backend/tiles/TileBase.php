@@ -58,6 +58,18 @@ abstract class TileBase {
     abstract public function render(array $data): string;
 
     /**
+     * Ergänzt vor dem Rendern Werte, die von den Seiten der Website abhängen (z.B. Adresse einer Zielseite).
+     *
+     * Berechnete Werte müssen gleichnamige gespeicherte Werte überschreiben.
+     *
+     * @return array|null Daten für render(); null = Kachel nicht veröffentlichen. Der Editor zeigt sie
+     *                    trotzdem und ruft render() dann mit den gespeicherten Daten auf.
+     */
+    public function prepareData(array $data, PageService $pages): ?array {
+        return $data;
+    }
+
+    /**
      * Lädt tile-spezifisches CSS aus XyzTile.css
      *
      * @return string CSS-Code oder leer wenn keine Datei existiert
@@ -219,7 +231,8 @@ abstract class TileBase {
      * Feld-Metadaten für das Editor-Formular.
      *
      * Pro Feld:
-     * - type: text|textarea|checkbox|select|url|email|tel|date|time|number|color|range|image|file
+     * - type: text|textarea|checkbox|select|url|email|tel|date|time|number|color|range|image|file|page
+     *   (page: Auswahl einer Seite, Wert für PageService::resolveTarget())
      * - label, required, default, placeholder, hint
      * - options (select): ['wert' => 'Anzeigetext']
      * - min, max, step, unit (number/range); accept, mediaType, uploadAction (image/file)
