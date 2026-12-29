@@ -57,6 +57,22 @@ $back = pagePost('move_tiles', ['ids' => [$tileId], 'pageId' => $parentId]);
 $start = pagePost('move_tiles', ['ids' => [$tileId], 'pageId' => '']);
 $checks['move_tiles mit leerer pageId: Startseite'] = $back['status'] === 200 && $start['status'] === 200 && !isset($start['json']['tiles'][0]['pageId']);
 
+// Canvas einer Seite
+pagePost('move_tiles', ['ids' => [$tileId], 'pageId' => $parentId]);
+$canvasStart = runApiRequest(['action' => 'render_canvas_layout']);
+$canvasPage = runApiRequest(['action' => 'render_canvas_layout', 'page' => $parentId]);
+$canvasTiles = static fn(array $response): array => array_merge(...array_column($response['json']['sections'] ?? [], 'tileIds'));
+$checks['render_canvas_layout ohne page: Startseite'] = $canvasStart['status'] === 200 && array_key_exists('pageId', $canvasStart['json']) && $canvasStart['json']['pageId'] === null
+    && $canvasTiles($canvasStart) === [] && $canvasStart['json']['pageHeadHtml'] === '';
+$checks['render_canvas_layout mit page: Kacheln, Menü und Titel der Seite'] = $canvasPage['status'] === 200 && $canvasPage['json']['pageId'] === $parentId
+    && $canvasTiles($canvasPage) === [$tileId] && str_contains($canvasPage['json']['navHtml'], 'site-nav') && str_contains($canvasPage['json']['pageHeadHtml'], 'Freizeit');
+$checks['render_canvas_layout mit unbekannter Seite: 404'] = runApiRequest(['action' => 'render_canvas_layout', 'page' => 'weg'])['status'] === 404;
+
+$menu = pagePost('save_settings', ['settings' => ['site' => ['menuPosition' => 'above']]]);
+$checks['Menüposition wird gespeichert'] = $menu['status'] === 200 && ((new StorageService('settings.json'))->read()['site']['menuPosition'] ?? '') === 'above';
+pagePost('save_settings', ['settings' => ['site' => ['menuPosition' => 'links']]]);
+$checks['Unbekannte Menüposition wird ignoriert'] = ((new StorageService('settings.json'))->read()['site']['menuPosition'] ?? '') === 'above';
+
 $allPass = true;
 foreach ($checks as $name => $passed) {
     echo ($passed ? '  ✅ ' : '  ❌ ') . $name . "\n";

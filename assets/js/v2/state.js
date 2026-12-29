@@ -8,7 +8,8 @@
  * - Editor-State (selected tile, dirty, etc.)
  * 
  * Events:
- * - state:tiles-changed     → Tiles wurden geändert
+ * - state:tiles-changed     → Tiles, gerenderter Inhalt oder geöffnete Seite wurden geändert
+ * - state:pages-changed     → Seitenliste wurde geändert
  * - state:selection-changed  → Andere Tile ausgewählt
  * - state:settings-changed   → Settings geändert
  * - state:dirty-changed      → Dirty-Status geändert
@@ -22,7 +23,9 @@ const V2State = (function() {
     }
     
     // === Private State ===
-    let _tiles = [];              // Raw tile data [{id, type, position, size, style, data, ...}]
+    let _tiles = [];              // Kacheln aller Seiten. Raw tile data [{id, type, position, size, style, data, ...}]
+    let _pages = [];              // Unterseiten in Baumreihenfolge
+    let _pageId = null;           // geöffnete Seite, null = Startseite
     let _renderedSections = [];   // [{id, html, markerTileId, tileIds, visible, ...}]
     let _settings = {};        // Site settings
     let _tileTypes = {};       // Tile type metadata
@@ -56,6 +59,8 @@ const V2State = (function() {
     // === Initialization ===
     function init(config) {
         _tiles = config.tiles || [];
+        _pages = config.pages || [];
+        _pageId = config.pageId || null;
         _renderedSections = config.renderedSections || [];
         _settings = config.settings || {};
         _tileTypes = config.tileTypes || {};
@@ -69,8 +74,19 @@ const V2State = (function() {
     
     // === Tiles ===
     
+    /**
+     * Kacheln der geöffneten Seite, in derselben Reihenfolge wie im Canvas.
+     */
     function getTiles() {
+        return _tiles.filter(isOnCurrentPage);
+    }
+    
+    function getAllTiles() {
         return _tiles;
+    }
+    
+    function isOnCurrentPage(tile) {
+        return (tile.pageId || null) === _pageId;
     }
     
     function getRenderedSections() {
@@ -82,14 +98,32 @@ const V2State = (function() {
     }
     
     /**
-     * Aktualisiert Tiles und gerenderten HTML nach Server-Response
+     * Aktualisiert Tiles, gerendertes HTML und geöffnete Seite nach Server-Response
+     *
+     * @param {string|null} [pageId] Seite, zu der renderedSections gehören; ohne Angabe unverändert
      */
-    function setTiles(rawTiles, renderedSections) {
+    function setTiles(rawTiles, renderedSections, pageId = _pageId) {
         _tiles = rawTiles;
+        _pageId = pageId;
         if (renderedSections) {
             _renderedSections = renderedSections;
         }
         emit('state:tiles-changed', { tiles: _tiles, sections: _renderedSections });
+    }
+    
+    // === Pages ===
+    
+    function getPages() {
+        return _pages;
+    }
+    
+    function setPages(pages) {
+        _pages = pages;
+        emit('state:pages-changed', { pages: _pages });
+    }
+    
+    function getPageId() {
+        return _pageId;
     }
     
     // === Selection ===
@@ -99,7 +133,8 @@ const V2State = (function() {
     }
     
     function selectTile(id) {
-        if (_selectedTileId === id) return;
+        // Eine Kachel, die der Canvas nicht zeigt, ließe sich sonst unsichtbar bearbeiten oder löschen
+        if (_selectedTileId === id || !getTiles().some((tile) => tile.id === id)) return;
         _selectedTileId = id;
         emit('state:selection-changed', { selectedId: id, tile: getTileById(id) });
     }
@@ -144,9 +179,11 @@ const V2State = (function() {
         init,
         on, off, emit,
         // Tiles
-        getTiles, getRenderedSections,
+        getTiles, getAllTiles, getRenderedSections,
         getTileById,
         setTiles,
+        // Pages
+        getPages, setPages, getPageId,
         // Selection
         getSelectedTileId, selectTile, deselectAll,
         // Settings

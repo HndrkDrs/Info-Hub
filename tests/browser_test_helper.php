@@ -93,7 +93,7 @@ function findHeadlessBrowserBinary(): string {
     throw new RuntimeException('Kein headless Browser gefunden. Setze INFO_HUB_BROWSER_BIN auf Edge oder Chrome.');
 }
 
-function dumpDomWithBrowser(string $browserBinary, string $url, int $timeoutSeconds = 60): string {
+function dumpDomWithBrowser(string $browserBinary, string $url, int $timeoutSeconds = 60, int $virtualTimeMs = 4000): string {
     // Eigenes Profil: sonst kann sich der Headless-Browser an eine laufende Browser-Instanz haengen.
     $profileDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'infohub-browser-' . bin2hex(random_bytes(4));
     $outputFile = tempnam(sys_get_temp_dir(), 'infohub-dom-');
@@ -103,7 +103,7 @@ function dumpDomWithBrowser(string $browserBinary, string $url, int $timeoutSeco
         // Edge startet sich unter Windows sonst ueber eine Kompatibilitaetsschicht neu und verliert stdout.
         . ' --edge-skip-compat-layer-relaunch'
         . ' --user-data-dir=' . escapeshellarg($profileDir)
-        . ' --virtual-time-budget=4000 --dump-dom '
+        . ' --virtual-time-budget=' . $virtualTimeMs . ' --dump-dom '
         . escapeshellarg($url);
 
     $process = proc_open($command, [
@@ -168,7 +168,7 @@ function removeDirectory(string $dir): void {
  * Laedt eine Harness-Seite aus tests/browser/ und liefert die Ergebnisse, die sie als JSON
  * in <html data-results> ablegt: ['Name der Pruefung' => true|false|"Fehlertext"].
  */
-function runBrowserHarness(string $harness, int $portStart): array {
+function runBrowserHarness(string $harness, int $portStart, int $virtualTimeMs = 4000): array {
     $root = dirname(__DIR__);
     $port = findAvailablePort($portStart, $portStart + 9);
     $server = startPhpServer($root, $port);
@@ -177,7 +177,7 @@ function runBrowserHarness(string $harness, int $portStart): array {
 
     $url = "http://127.0.0.1:{$port}/tests/browser/{$harness}";
     waitForServer($url);
-    $html = dumpDomWithBrowser(findHeadlessBrowserBinary(), $url);
+    $html = dumpDomWithBrowser(findHeadlessBrowserBinary(), $url, 60, $virtualTimeMs);
 
     if (preg_match('/<html[^>]*\bdata-results="([^"]*)"/', $html, $matches) !== 1) {
         throw new RuntimeException('Harness lieferte keine Ergebnisse: ' . substr($html, 0, 300));

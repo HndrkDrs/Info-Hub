@@ -55,7 +55,12 @@ $legalModalMarkup = $generator->renderLegalModalMarkup($settings);
 // gemaess RenderContract::CANVAS_SECTION_KEYS.
 // Änderungen an Wrappern, Section-Struktur oder Metadaten müssen auch in assets/js/v2/canvas.js geprüft werden.
 // Der ausführbare Contract-Anker dafür liegt in tests/test_section_layout.php.
-$renderedSections = $generator->renderCanvasSections();
+// Geöffnete Seite: editor.php?page=<id>, unbekannte oder fehlende ID = Startseite
+$requestedPageId = is_string($_GET['page'] ?? null) ? $_GET['page'] : '';
+$currentPageId = $container->pageService()->getPage($requestedPageId)['id'] ?? null;
+$renderedSections = $generator->renderCanvasSections($currentPageId);
+$pageFrame = $generator->renderCanvasPageFrame($currentPageId);
+$menuAboveHeader = ($settings['site']['menuPosition'] ?? 'below') === 'above';
 
 // Canvas CSS (shared + tile-spezifisch)
 $canvasCSS = $generator->getCanvasCSS();
@@ -71,7 +76,7 @@ $sessionTimeout = $auth->getSessionTimeout();
 $sessionWarning = $auth->getSessionWarningBefore();
 $remainingTime = $auth->getRemainingSessionTime();
 
-$v2Modules = ['state', 'api-client', 'media-picker', 'edit-modal', 'settings', 'context-menu', 'canvas', 'drag-drop', 'insert', 'toast', 'tile-defaults', 'delete-dialog'];
+$v2Modules = ['state', 'api-client', 'media-picker', 'edit-modal', 'settings', 'context-menu', 'canvas', 'drag-drop', 'insert', 'toast', 'tile-defaults', 'delete-dialog', 'dialog', 'pages', 'page-dialog'];
 $v2ScriptUrls = [];
 $v2ImportMap = [];
 
@@ -103,7 +108,7 @@ $indexExists = file_exists($indexFile);
 $lastGenerated = $indexExists ? filemtime($indexFile) : null;
 ?>
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de"<?= $currentPageId !== null ? ' class="is-subpage"' : '' ?>>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -228,11 +233,32 @@ $lastGenerated = $indexExists ? filemtime($indexFile) : null;
         </div>
     </header>
     
+    <!-- ===== Seitenleiste (wird von pages.js befüllt) ===== -->
+    <div class="v2-page-bar" id="v2PageBar">
+        <details class="v2-page-switch">
+            <summary class="v2-btn v2-btn-secondary" title="Alle Seiten anzeigen">Seiten ▾</summary>
+            <div class="v2-dropdown-menu v2-page-panel">
+                <ul class="v2-page-tree"></ul>
+            </div>
+        </details>
+        <nav class="v2-page-path" aria-label="Geöffnete Seite"></nav>
+        <span class="v2-page-bar__note" hidden>Nicht im Export</span>
+        <div class="v2-page-bar__actions">
+            <button type="button" class="v2-btn v2-btn-secondary" data-page-action="edit" title="Seite bearbeiten" hidden><span class="v2-btn-glyph">✏️</span><span class="v2-btn-label">Seite bearbeiten</span></button>
+            <button type="button" class="v2-btn v2-btn-secondary" data-page-action="create" title="Neue Seite anlegen">+ Seite</button>
+        </div>
+    </div>
+
     <!-- ===== WYSIWYG Canvas ===== -->
     <main class="v2-canvas-wrapper">
         <!-- Canvas simuliert die echte Seite -->
         <div id="wysiwyg-canvas" class="v2-canvas">
             
+            <!-- Menü der Website, Klicks öffnen die Seite im Editor (pages.js) -->
+            <?php if ($menuAboveHeader): ?>
+                <div id="canvasNav"><?= $pageFrame['navHtml'] ?></div>
+            <?php endif; ?>
+
             <!-- Header (aus Settings) -->
             <div class="v2-canvas-header v2-editable-region" id="canvasHeader" data-editor-region="header" data-v2-action="openSettings" role="button" tabindex="0" title="Klicken um Header zu bearbeiten">
                 <?php if ($headerImage): ?>
@@ -257,6 +283,11 @@ $lastGenerated = $indexExists ? filemtime($indexFile) : null;
                 <?php endif; ?>
             </div>
             
+            <?php if (!$menuAboveHeader): ?>
+                <div id="canvasNav"><?= $pageFrame['navHtml'] ?></div>
+            <?php endif; ?>
+            <div id="canvasPageHead"><?= $pageFrame['pageHeadHtml'] ?></div>
+
               <!-- Section-Layout (hier werden die server-gerenderten Sections platziert) -->
             <!-- PARALLEL DOM CONTRACT:
                  canvas.js positioniert Editor-Chrome relativ zu dieser Render-Zone.
@@ -339,6 +370,9 @@ $lastGenerated = $indexExists ? filemtime($indexFile) : null;
             tileTypes: <?= json_encode($tileTypesWithMeta, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>,
             // Raw tile data (for editing)
             tiles: <?= json_encode($tileService->getTiles(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>,
+            // Unterseiten und geöffnete Seite (null = Startseite)
+            pages: <?= json_encode($container->pageService()->getPages(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>,
+            pageId: <?= json_encode($currentPageId, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>,
             // Settings
             settings: <?= json_encode($settings, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>
             ,

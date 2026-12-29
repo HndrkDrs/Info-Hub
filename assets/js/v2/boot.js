@@ -73,6 +73,7 @@ async function boot() {
 
         await importCoreModule('settings');
         await importCoreModule('context-menu');
+        await importCoreModule('pages');
 
         await importCoreModule('canvas');
 

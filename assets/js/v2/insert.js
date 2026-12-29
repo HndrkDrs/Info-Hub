@@ -522,6 +522,7 @@ const V2Insert = (function() {
         return {
             type: type,
             position: position,
+            pageId: V2State.getPageId(),
             size: layout.size,
             style: layout.style,
             colorScheme: 'default',

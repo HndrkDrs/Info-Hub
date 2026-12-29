@@ -58,6 +58,13 @@ return [
         'suites' => ['pages', 'frontend', 'browser'],
     ],
     [
+        'id' => 'multipage-editor-browser',
+        'path' => __DIR__ . '/integration/test_multipage_editor_browser.php',
+        'label' => 'Multipage editor',
+        'description' => 'Seiten im Editor oeffnen, anlegen und loeschen; Einfuegen und Sortieren nur auf der geoeffneten Seite.',
+        'suites' => ['pages', 'frontend', 'browser'],
+    ],
+    [
         'id' => 'timezone',
         'path' => __DIR__ . '/integration/test_timezone.php',
         'label' => 'Timezone bootstrap',

@@ -12,10 +12,19 @@ class RenderApiActions implements ApiActionGroupInterface {
             },
 
             'render_canvas_layout' => static function() use ($context, $responder): void {
+                // Ohne page: Startseite
+                $pageId = $_GET['page'] ?? '';
+                $pageId = is_string($pageId) && $pageId !== '' ? $pageId : null;
+                if ($pageId !== null && $context->pageService()->getPage($pageId) === null) {
+                    $responder->json(['success' => false, 'error' => 'Seite nicht gefunden', 'pageMissing' => true], 404);
+                    return;
+                }
+
                 $responder->success([
                     'contractVersion' => RenderContract::CANVAS_SECTION_VERSION,
-                    'sections' => $context->generatorService()->renderCanvasSections(),
-                ]);
+                    'pageId' => $pageId,
+                    'sections' => $context->generatorService()->renderCanvasSections($pageId),
+                ] + $context->generatorService()->renderCanvasPageFrame($pageId));
             },
 
             'get_canvas_css' => static function() use ($context): void {
