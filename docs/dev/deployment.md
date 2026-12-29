@@ -117,6 +117,10 @@ Die Backup-Verwaltung im Editor sichert Inhalte und Medien, aber bewusst keine Z
 tar -czf backup_$(date +%Y%m%d).tar.gz backend/config.php backend/data/ backend/media/
 ```
 
+### Rollback auf eine Version ohne Unterseiten
+
+Ältere Versionen kennen `pages.json` und die Seitenangabe der Kacheln nicht. Sie zeigen alle Kacheln untereinander auf einer einzigen Seite, und Seitenlink-Kacheln fehlen. Deshalb **vor** dem Zurückgehen in der Backup-Verwaltung einen Editor-Stand aus der Zeit vor den Unterseiten wiederherstellen. Installationen ohne Unterseiten sind nicht betroffen.
+
 ### Restore
 
 ```bash

@@ -270,4 +270,12 @@ return [
         'description' => 'Manueller Browser-Flow fuer Vorschau, Veroeffentlichung und Quick-Restore.',
         'suites' => ['e2e', 'manual', 'render', 'backup', 'editor'],
     ],
+    [
+        'id' => 'e2e-multipage-flow',
+        'type' => 'manual',
+        'path' => __DIR__ . '/e2e/multipage-flow.md',
+        'label' => 'Manual multipage flow',
+        'description' => 'Manueller Browser-Flow fuer Unterseiten: anlegen, verschachteln, verlinken, veroeffentlichen, Handy, Restore.',
+        'suites' => ['e2e', 'manual', 'pages', 'render', 'backup', 'editor'],
+    ],
 ];

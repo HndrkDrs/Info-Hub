@@ -48,6 +48,7 @@ Aktuelle Suite-Tags:
 - `upload`: Upload-Validierung sowie Media-List/Delete-Vertraege
 - `settings`: SettingsService- und Settings-Endpoint-Vertraege
 - `crud`: Tile-CRUD-Endpunkte gegen TileService
+- `pages`: Unterseiten von Datenmodell und API bis Website und Editor
 - `service`: Service-zentrierte Vertraege ohne UI/Browser
 - `manual`: nicht automatisierte, aber zentral registrierte Browser-/E2E-Checks
 - `e2e`: manuelle End-to-End-Szenarien aus der Browser- und Publish-Perspektive
@@ -70,5 +71,7 @@ Neue Integrationstests muessen deshalb `TestSandbox::ensure()` aufrufen und Pfad
 Exit-Code 0 **und** die Abschlussmeldung `ALL CHECKS PASSED` (bzw. `ALL TESTS PASSED`). Ein vorzeitiges `exit()`, auch im getesteten Code, zaehlt damit als Fehlschlag.
 
 Der Browser-Smoke-Test `v2-browser-boot-smoke` startet einen eigenen PHP Built-in Server (erbt die Sandbox) und einen Headless-Browser gegen eine lokale Harness-Seite und prueft den V2-Modul-Bootpfad inklusive Cachebuster-URLs. Falls Edge/Chrome nicht an den ueblichen Pfaden liegt, kann der Browser ueber `INFO_HUB_BROWSER_BIN` gesetzt werden.
+
+Die Multipage-Browser-Tests starten ihren Server auf festen Ports. Verschiedene Tests duerfen gleichzeitig laufen, derselbe Test aber nicht zweimal.
 
 Manuelle E2E-Szenarien werden ueber denselben Runner mit `--suite=e2e` ausgegeben. Der Runner fuehrt diese nicht automatisch aus, sondern listet die zu pruefenden Schritte aus `tests/e2e/*.md`.

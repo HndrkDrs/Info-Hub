@@ -22,13 +22,13 @@ Der Editor zeigt die Seite so, wie Besucher sie sehen werden. Jede Änderung wir
 
 1. Mit der Maus zwischen zwei Kacheln fahren, bis ein **+** erscheint (auf einer leeren Seite: **+ Erste Kachel erstellen**).
 2. Auf **+** klicken und den Typ wählen.
-3. Bei Bild, Download, Iframe, Link und Kontakt öffnet sich direkt das Formular. Die anderen Typen werden mit Beispieltext eingefügt und danach bearbeitet.
+3. Bei Bild, Download, Iframe, Link, Seitenlink und Kontakt öffnet sich direkt das Formular. Die anderen Typen werden mit Beispieltext eingefügt und danach bearbeitet.
 
 ### Kachel bearbeiten
 
 - **Klick** wählt eine Kachel aus. Darüber erscheint eine Leiste mit **✏️ Bearbeiten**, **Größe** (Klein, Mittel, Groß, Voll), **Stil** (Card mit Rahmen und Schatten, Flat ohne) und **Farbe** (Standard, Weiß, Akzent 1–3).
 - **Doppelklick** öffnet direkt das Formular.
-- **Rechtsklick**, langes Drücken auf dem Handy oder **⋯** in der Leiste öffnet weitere Aktionen: Sichtbarkeit umschalten, Zeitsteuerung, **📋 Duplizieren**, **🗑️ Löschen**.
+- **Rechtsklick**, langes Drücken auf dem Handy oder **⋯** in der Leiste öffnet weitere Aktionen: Sichtbarkeit umschalten, Zeitsteuerung, **Verschieben nach …** (sobald es Unterseiten gibt), **📋 Duplizieren**, **🗑️ Löschen**.
 - **Ziehen** verschiebt eine Kachel an eine andere Stelle.
 
 ### Kachel löschen
@@ -63,14 +63,58 @@ Zeitgesteuerte Kacheln werden mitveröffentlicht und erst im Browser des Besuche
 - **Abschnitt** beginnt einen neuen Bereich der Seite mit eigenem Hintergrund (Farbe oder Bild). Ein Abschnitt lässt sich samt Inhalt ausblenden oder zeitsteuern.
 - **Trenner** schafft Abstand oder zieht eine Linie zwischen Kacheln.
 
+## Unterseiten
+
+Eine Website kann beliebig viele Unterseiten haben, auch Unterseiten von Unterseiten. Der Editor zeigt immer genau eine Seite. Welche, steht in der Leiste unter der Kopfleiste, z.B. **Start › Freizeit › Anmeldung**.
+
+### Seite anlegen
+
+1. Oben rechts auf **+ Seite** klicken und einen Titel eingeben.
+2. Bei **Übergeordnete Seite** wählen, wo die Seite eingeordnet wird.
+3. **Taucht im Menü auf** ist angehakt. Ohne Haken erreichen Besucher die Seite nur über einen Link.
+4. Auf Wunsch **Seitenlink auf „…“ einfügen** anhaken. Dann bekommt die gerade geöffnete Seite gleich eine Kachel, die zur neuen Seite führt.
+
+### Zwischen Seiten wechseln
+
+- **Seiten ▾** öffnet den Seitenbaum, ein Klick auf eine Seite öffnet sie.
+- Ein Klick auf das Menü im Editor öffnet ebenfalls die Seite.
+- Bei einer Seitenlink-Kachel führt das Rechtsklickmenü mit **Zielseite öffnen** weiter.
+
+### Seiten ordnen und bearbeiten
+
+Im Seitenbaum:
+
+- **Ziehen** ändert Reihenfolge und Ebene. Zwischen zwei Seiten ablegen sortiert ein, mitten auf einer Seite ablegen macht daraus eine Unterseite.
+- **▲ ▼** ändern die Reihenfolge ohne Ziehen, z.B. auf dem Handy. Die Ebene ändert dort das Feld **Übergeordnete Seite**.
+- **✏️** öffnet die Einstellungen der Seite: Titel, Name im Menü, Adresse, Sichtbarkeit und Zeitsteuerung.
+
+Jede Seite hat eine eigene Adresse, z.B. `https://deine-domain.de/#/anmeldung`. Sie bleibt beim Umbenennen und Verschieben gleich. Wenn du sie von Hand änderst, führen bereits geteilte Links zur Startseite.
+
+Hinweise im Seitenbaum: **Nicht im Export** heißt, dass die Seite selbst oder eine Seite darüber ausgeblendet ist. **Nicht im Menü** steht an Seiten ohne Menü-Haken, zu denen eine Kachel führt. **Nicht verlinkt** heißt, dass die Seite weder im Menü steht noch über eine Kachel erreichbar ist.
+
+### Kacheln auf eine andere Seite verschieben
+
+- Rechtsklick auf die Kachel, **Verschieben nach …**, Seite wählen. Die Kachel landet am Ende der Zielseite.
+- Oder die Kachel auf die Mitte einer Seitenlink-Kachel ziehen.
+- Ein **Abschnitt** nimmt alle Kacheln bis zum nächsten Abschnitt mit. So lässt sich eine lange Seite schnell aufteilen.
+
+### Seite löschen
+
+Hat die Seite Inhalt, fragt ein Dialog nach: Kacheln und Unterseiten zur übergeordneten Seite **verschieben** (vorausgewählt) oder **alles löschen**.
+
+### Menü
+
+Es gibt ein Menü für die ganze Website. Ob es unter oder über dem Titelbild steht, legst du in den Einstellungen unter **Menü** fest. Das Titelbild selbst erscheint nur auf der Startseite.
+
 ## Kachel-Typen
 
 | Typ | Wofür |
 |---|---|
 | Infobox | Texte und Ankündigungen |
 | Download | Dateien zum Herunterladen (PDF, Word, Excel, PowerPoint, ZIP, max. 50 MB) |
-| Bild | Foto mit Lightbox oder Link (JPG, PNG, GIF, WebP, max. 5 MB) |
-| Link | Verweis auf eine andere Seite |
+| Bild | Foto mit Lightbox, Link oder Verweis auf eine Unterseite (JPG, PNG, GIF, WebP, max. 5 MB) |
+| Link | Verweis auf eine andere Website |
+| Seitenlink | führt auf eine Unterseite oder zurück zur Startseite; ohne eigenen Titel übernimmt er den Titel der Zielseite |
 | Iframe | Formulare oder Widgets (z.B. Google Forms), direkt in der Kachel oder als Popup |
 | Countdown | zählt bis zu einem Datum herunter, kann danach verschwinden |
 | Kontakt | Ansprechperson; Email und Telefon erscheinen erst auf Klick und sind so vor Spam-Robotern geschützt |
@@ -85,6 +129,7 @@ Zeitgesteuerte Kacheln werden mitveröffentlicht und erst im Browser des Besuche
 - **Seite**: Titel und Footer-Text
 - **Rechtliches**: Impressum und Datenschutz (siehe unten)
 - **Header-Bild**: Bild hochladen, entfernen und den sichtbaren Ausschnitt wählen
+- **Menü**: Position über oder unter dem Titelbild
 - **Farben**: Hintergrund und drei Akzentfarben. Die Textfarbe auf farbigen Kacheln passt sich automatisch an.
 - **Layout**: optional schmales Layout mit eigenem Hintergrund (Farbe, Verlauf oder Bild)
 - **System-Mail** und **Admin-Benutzer**: Absender-Adresse, andere Admins einladen oder entfernen
@@ -101,8 +146,8 @@ Die Einträge sind zusätzlich unter `/impressum` und `/datenschutz` erreichbar.
 
 ## Vorschau und Veröffentlichen
 
-- **👁️ Vorschau** öffnet die Seite mit dem aktuellen Stand in einem neuen Fenster.
-- **🚀 Veröffentlichen** erzeugt die öffentliche Seite. Vorher wird automatisch ein Backup angelegt.
+- **👁️ Vorschau** öffnet die Website mit dem aktuellen Stand in einem neuen Fenster, bei einer Unterseite direkt diese Seite.
+- **🚀 Veröffentlichen** erzeugt die öffentliche Website mit allen Unterseiten. Vorher wird automatisch ein Backup angelegt.
 
 Im Menü **Seite** in der Kopfleiste findest du:
 

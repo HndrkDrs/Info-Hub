@@ -59,7 +59,7 @@ Liefert genau eine Tile.
 
 ### POST `?action=save_tile`
 
-Speichert eine neue oder bestehende Tile. Erwartet `tile` als JSON-Objekt oder JSON-String.
+Speichert eine neue oder bestehende Tile. Erwartet `tile` als JSON-Objekt oder JSON-String. Das optionale Feld `pageId` legt die Seite fest; fehlt es, behält eine bestehende Tile ihre Seite und eine neue landet auf der Startseite. Eine unbekannte `pageId` wird abgelehnt.
 
 ### POST `?action=delete_tile`
 
@@ -80,7 +80,8 @@ Die Antwort enthält zusätzlich `contractVersion` gemäß `RenderContract::REND
 
 ### GET `?action=render_canvas_layout`
 
-Liefert die Abschnittsstruktur (`sections`) für den V2-Canvas.
+Liefert die Abschnittsstruktur (`sections`) einer Seite für den V2-Canvas, dazu `pageId`, `navHtml` (Menü) und `pageHeadHtml` (Pfad und Seitentitel).
+Der optionale Parameter `page` wählt die Unterseite, ohne ihn kommt die Startseite. Gibt es die Seite nicht, antwortet der Endpunkt mit `404` und `pageMissing: true`.
 Die Antwort enthält zusätzlich `contractVersion` gemäß `RenderContract::CANVAS_SECTION_VERSION`.
 
 ### GET `?action=get_canvas_css`
@@ -91,6 +92,35 @@ Liefert Shared- und Tile-CSS als `text/css`.
 
 Liefert tile-spezifisches JavaScript als `application/javascript`.
 
+## Seiten-Actions
+
+Die Startseite steht nicht in den Listen; ihre `pageId` bzw. `parentId` ist `null`.
+
+### GET `?action=get_pages`
+
+Liefert alle Unterseiten unter `pages`.
+
+### POST `?action=save_page`
+
+Legt eine Seite an oder ändert sie. Erwartet `page` als JSON-Objekt oder JSON-String, `title` ist Pflicht. Ohne `slug` entsteht die Adresse aus dem Titel. Antwort: `page` und `pages`.
+
+### POST `?action=update_page_tree`
+
+Ändert Ebene und Reihenfolge mehrerer Seiten per `pages: [{id, parentId, position}]`. Der ganze Baum wird vor dem Schreiben geprüft; entstünde ein Kreis, ändert sich nichts. Antwort: `pages`.
+
+### POST `?action=delete_page`
+
+Löscht eine Seite per `id`. Hat sie Kacheln oder Unterseiten, ist `mode` Pflicht:
+
+- `move`: Kacheln und direkte Unterseiten wandern zur übergeordneten Seite.
+- `delete`: Kacheln und alle Unterseiten werden mitgelöscht.
+
+Antwort: `pages`, `movedTiles`, `deletedTiles`, `deletedPages`.
+
+### POST `?action=move_tiles`
+
+Verschiebt Tiles (`ids`) ans Ende der Seite `pageId`; leer bedeutet Startseite. Antwort: `tiles` mit allen Tiles.
+
 ## Settings- und Admin-Actions
 
 ### GET `?action=get_settings`
@@ -99,7 +129,7 @@ Liefert die globalen Settings für den Editor (ohne Zugangsdaten) plus die Absen
 
 ### POST `?action=save_settings`
 
-Speichert Site- und Theme-Settings.
+Speichert Site- und Theme-Settings. `site.menuPosition` ist `below` (Menü unter dem Titelbild, Standard) oder `above`.
 
 ### GET `?action=get_admins`
 

@@ -11,6 +11,7 @@ Info-Hub erzeugt aus Kacheln eine statische `index.html`. Bearbeitet wird in ein
 ## Funktionen
 
 - **Visueller Editor**: Kacheln einfügen, per Drag & Drop sortieren, Größe, Stil und Farbe direkt am Canvas ändern
+- **Unterseiten**: beliebig verschachtelt, mit Menü und eigener Adresse, trotzdem nur eine HTML-Datei
 - **Login per Email-Code**: kein Passwort, mehrere Admins per Einladung
 - **Statische Ausgabe**: schnell, cachebar, ohne PHP für Besucher
 - **Backups**: vor jeder Veröffentlichung automatisch, mit Ein-Klick-Rücknahme und Backup-Verwaltung
@@ -25,8 +26,9 @@ Info-Hub erzeugt aus Kacheln eine statische `index.html`. Bearbeitet wird in ein
 |---|---|
 | Infobox | Texte und Ankündigungen |
 | Download | Datei-Downloads |
-| Bild | Foto mit Lightbox oder Link |
-| Link | Verweis auf externe oder interne Seite |
+| Bild | Foto mit Lightbox, Link oder Verweis auf eine Unterseite |
+| Link | Verweis auf eine andere Website oder Adresse |
+| Seitenlink | führt auf eine Unterseite |
 | Iframe | eingebettete Formulare und Widgets, inline oder als Modal |
 | Countdown | Countdown zu einem Datum |
 | Kontakt | Kontaktperson, Email/Telefon vor Crawlern verschleiert |

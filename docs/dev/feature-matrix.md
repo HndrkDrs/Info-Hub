@@ -22,6 +22,8 @@ Legende: **Ja** vorhanden, **Teilweise** mit Lücken, **Nein** fehlt.
 | Sicherheit | Warnungen (Debug-Modus, HTTPS) | Teilweise | im Editor nur als kompaktes Badge |
 | Medien | Upload von Bildern, Downloads, Header- und Hintergrundbildern | Ja | `UploadService` |
 | Ausgabe | Vorschau und Veröffentlichen | Ja | `preview`, `generate` |
+| Ausgabe | Unterseiten mit Menü, Pfad und eigener Adresse `#/slug` | Ja | `PageService`, `SiteLayout` |
+| Ausgabe | Eigene HTML-Datei, Titelbild oder SEO-Angaben je Unterseite | Nein | alles liegt in einer `index.html` |
 | Ausgabe | Impressum/Datenschutz als Link oder Modal, `/impressum`, `/datenschutz` | Ja | `legal`-Settings |
 | Ausgabe | Einbetten per `?embedded=true`, `?style=clean,minimalbox` | Ja | `GeneratorService` |
 
@@ -35,6 +37,8 @@ Legende: **Ja** vorhanden, **Teilweise** mit Lücken, **Nein** fehlt.
 | Duplizieren, Löschen | Ja | Rechtsklickmenü, Formular, Tastatur; Löschen mit Inhalt fragt nach (Abbrechen, Löschen, Ausblenden) |
 | Tastenkürzel | Ja | N, Enter, Strg+D, Entf/Rücktaste, Esc |
 | Reihenfolge ändern | Ja | Drag & Drop |
+| Unterseiten verwalten | Ja | Seiten-Leiste und Seitenbaum: anlegen, bearbeiten, löschen, per Drag & Drop oder ▲▼ sortieren |
+| Kacheln auf andere Seiten verschieben | Ja | Rechtsklickmenü oder auf einen Seitenlink ziehen; Abschnitte samt Inhalt |
 | Größe, Stil, Farbe | Ja | Toolbar an der Kachel |
 | Sichtbarkeit und Zeitsteuerung | Ja | Rechtsklickmenü, Status direkt im Canvas |
 | Abschnitte mit eigenem Hintergrund | Ja | `section`-Kachel |
@@ -50,8 +54,9 @@ Legende: **Ja** vorhanden, **Teilweise** mit Lücken, **Nein** fehlt.
 |---|:-:|:-:|---|
 | Infobox | ✓ | – | Text, umschaltbare Ausrichtung |
 | Download | ✓ | – | Datei-Download |
-| Image | ✓ | ✓ | Lightbox oder Link |
+| Image | ✓ | ✓ | Lightbox, Link oder Unterseite |
 | Link | ✓ | – | interner oder externer Link |
+| PageLink | ✓ | – | führt auf eine Unterseite oder zur Startseite |
 | Iframe | ✓ | ✓ | inline oder Modal |
 | Countdown | ✓ | ✓ | mehrere Anzeigemodi, Ablauftext, Ausblenden nach Ablauf |
 | Contact | ✓ | ✓ | Email/Telefon verschleiert, Anzeige auf Klick |
