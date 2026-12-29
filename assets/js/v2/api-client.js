@@ -95,10 +95,12 @@ const V2Api = (function() {
     }
     
     /**
-     * Canvas-Layout als gerenderte Abschnittsfragmente laden.
+     * Canvas-Layout einer Seite als gerenderte Abschnittsfragmente laden.
+     *
+     * @param {string|null} pageId null = Startseite
      */
-    async function renderCanvasLayout() {
-        return await get('render_canvas_layout');
+    async function renderCanvasLayout(pageId = null) {
+        return await get('render_canvas_layout', pageId ? { page: pageId } : {});
     }
     
     /**
@@ -120,6 +122,19 @@ const V2Api = (function() {
      */
     async function updatePositions(positions) {
         return await post('update_positions', { positions: positions });
+    }
+    
+    // === Pages ===
+    
+    async function savePage(page) {
+        return await post('save_page', { page });
+    }
+    
+    /**
+     * @param {''|'move'|'delete'} mode was mit Kacheln und Unterseiten geschieht, '' nur bei leerer Seite
+     */
+    async function deletePage(id, mode) {
+        return await post('delete_page', { id, mode });
     }
     
     // === Settings ===
@@ -171,6 +186,7 @@ const V2Api = (function() {
         get, post,
         getTiles, renderCanvasLayout,
         saveTile, deleteTile, updatePositions,
+        savePage, deletePage,
         saveSettings,
         uploadImage, uploadDownload, uploadHeader, uploadBackground, listFiles,
         publish, quickRestoreLastPublish,

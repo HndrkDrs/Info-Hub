@@ -13,7 +13,7 @@ final class SiteLayout {
     /** @var array<int, array<string, mixed>> exportierte Seiten in Baumreihenfolge */
     private array $pages;
 
-    /** @var array<string, array<string, mixed>> */
+    /** @var array<string, array<string, mixed>> alle Seiten, auch nicht exportierte (fuer den Editor) */
     private array $pagesById;
 
     private string $siteTitle;
@@ -23,7 +23,7 @@ final class SiteLayout {
      */
     public function __construct(array $pages, string $siteTitle) {
         $this->pages = self::exportable($pages);
-        $this->pagesById = array_column($this->pages, null, 'id');
+        $this->pagesById = array_column($pages, null, 'id');
         $this->siteTitle = trim($siteTitle);
     }
 

@@ -820,6 +820,22 @@ HTML;
     }
     
     /**
+     * Menue und Seitenkopf fuer den Editor-Canvas, gleiches Markup wie auf der Website.
+     *
+     * @return array{navHtml: string, pageHeadHtml: string}
+     */
+    public function renderCanvasPageFrame(?string $pageId): array {
+        $settings = $this->settingsStorage->read();
+        $layout = new SiteLayout($this->pageService->getPages(), (string) ($settings['site']['title'] ?? ''));
+        $page = $pageId === null ? null : $this->pageService->getPage($pageId);
+
+        return [
+            'navHtml' => $layout->pages() === [] ? '' : $layout->renderNav(),
+            'pageHeadHtml' => $page === null ? '' : $layout->renderPageHead($page),
+        ];
+    }
+
+    /**
      * Rendert die Website: ohne Unterseiten nur die Startseite, sonst alle Seiten und das Menue.
      */
     private function renderSite(array $settings, array $tiles): string {

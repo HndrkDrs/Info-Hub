@@ -191,6 +191,18 @@ const V2Settings = (function() {
                     </div>
                 </fieldset>
                 
+                <fieldset class="v2-modal-fieldset">
+                    <legend>Menü</legend>
+                    <div class="v2-field">
+                        <label class="v2-label" for="v2SetMenuPosition">Position</label>
+                        <select class="v2-input" id="v2SetMenuPosition">
+                            <option value="below" ${site.menuPosition === 'above' ? '' : 'selected'}>Unter dem Titelbild</option>
+                            <option value="above" ${site.menuPosition === 'above' ? 'selected' : ''}>Über dem Titelbild</option>
+                        </select>
+                        <small class="v2-hint">Das Menü erscheint, sobald es Unterseiten gibt.</small>
+                    </div>
+                </fieldset>
+
                 <!-- Header-Bild -->
                 <fieldset class="v2-modal-fieldset">
                     <legend>Header-Bild</legend>
@@ -727,7 +739,8 @@ const V2Settings = (function() {
                 pageTitle: document.getElementById('v2SetPageTitle').value.trim(),
                 headerImage: document.getElementById('v2SetHeaderPath').value || null,
                 headerFocusPoint: document.getElementById('v2SetFocusPoint').value,
-                footerText: document.getElementById('v2SetFooter').value.trim()
+                footerText: document.getElementById('v2SetFooter').value.trim(),
+                menuPosition: document.getElementById('v2SetMenuPosition').value
             },
             theme: {
                 backgroundColor: document.getElementById('v2SetBgColor').value,

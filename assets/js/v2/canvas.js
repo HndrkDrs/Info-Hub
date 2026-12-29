@@ -23,7 +23,8 @@ let _interactiveModules = {
     dragDrop: null,
     insert: null,
     editModal: null,
-    contextMenu: null
+    contextMenu: null,
+    pages: null
 };
 let _interactiveModulesPromise = null;
 
@@ -48,13 +49,15 @@ async function loadInteractiveModules() {
         import('./drag-drop.js'),
         import('./insert.js'),
         import('./edit-modal.js'),
-        import('./context-menu.js')
-    ]).then(([dragDropModule, insertModule, editModalModule, contextMenuModule]) => {
+        import('./context-menu.js'),
+        import('./pages.js')
+    ]).then(([dragDropModule, insertModule, editModalModule, contextMenuModule, pagesModule]) => {
         _interactiveModules = {
             dragDrop: dragDropModule.default,
             insert: insertModule.default,
             editModal: editModalModule.default,
-            contextMenu: contextMenuModule.default
+            contextMenu: contextMenuModule.default,
+            pages: pagesModule.default
         };
 
         return _interactiveModules;
@@ -68,6 +71,9 @@ const V2Canvas = (function() {
     
     let _gridEl = null;
     let _initialized = false;
+    let _requestedPageId = null;  // zuletzt gewählte Seite, auch wenn sie noch lädt
+    let _loadNumber = 0;          // nur die Antwort auf die letzte Anfrage zählt
+    let _loading = false;
     
     // === Initialization ===
     
@@ -77,6 +83,7 @@ const V2Canvas = (function() {
             console.error('[Canvas] #tileGrid not found');
             return;
         }
+        _requestedPageId = V2State.getPageId();
         
         // Render initial section layout from server-provided data
         renderAllSections();
@@ -482,7 +489,8 @@ const V2Canvas = (function() {
         let left = rect.left + window.scrollX;
         
         // Nicht über den oberen Rand hinaus
-        if (top < 60) { // 60px = toolbar height
+        const editorBarsHeight = document.querySelector('.v2-canvas-wrapper').offsetTop;
+        if (top < editorBarsHeight + 8) {
             top = rect.bottom + 8 + window.scrollY;
         }
         
@@ -576,6 +584,7 @@ const V2Canvas = (function() {
         return visibleOverlay
             || document.querySelector('dialog[open]') !== null
             || document.querySelector('.v2-type-popup[style*="block"]') !== null
+            || document.querySelector('.v2-page-switch[open]') !== null
             || Boolean(getContextMenuModule()?.isOpen());
     }
 
@@ -628,44 +637,34 @@ const V2Canvas = (function() {
         }
     }
 
-    // === Refresh einzelner Tile ===
+    // === Laden ===
     
     /**
-     * Rendert eine einzelne Tile neu (nach Edit/Save).
-     * Holt neue HTML via API und aktualisiert das DOM.
+     * Lädt den Canvas vom Server.
+     *
+     * @param {string|null} [pageId] zu öffnende Seite, null = Startseite; ohne Angabe die zuletzt gewählte
      */
-    async function refreshTile(tileId) {
-        try {
-            // Tile-Daten und HTML vom Server holen
-            const [tilesRes, renderRes] = await Promise.all([
-                V2Api.getTiles(),
-                V2Api.renderCanvasLayout()
-            ]);
-            
-            if (tilesRes.success && renderRes.success) {
-                V2State.setTiles(tilesRes.tiles, renderRes.sections);
-            } else {
-                V2.toast('Fehler beim Aktualisieren: ' + (tilesRes.error || renderRes.error || ''), 'error');
-            }
-        } catch(err) {
-            console.error('[Canvas] refreshTile failed:', err);
-            V2.toast('Fehler beim Aktualisieren', 'error');
-        }
-    }
-    
-    /**
-     * Kompletter Reload aller Tiles vom Server
-     */
-    async function reloadAll() {
+    async function reloadAll(pageId = _requestedPageId) {
+        _requestedPageId = pageId;
+        const loadNumber = ++_loadNumber;
+        _loading = true;
         if (_gridEl) _gridEl.classList.add('v2-canvas-loading');
         try {
             const [tilesRes, renderRes] = await Promise.all([
                 V2Api.getTiles(),
-                V2Api.renderCanvasLayout()
+                V2Api.renderCanvasLayout(pageId)
             ]);
+            // Inzwischen wurde neu geladen oder eine andere Seite geöffnet: Diese Antwort ist überholt
+            if (loadNumber !== _loadNumber) return;
             
             if (tilesRes.success && renderRes.success) {
-                V2State.setTiles(tilesRes.tiles, renderRes.sections);
+                _loading = false;
+                document.getElementById('canvasNav').innerHTML = renderRes.navHtml;
+                document.getElementById('canvasPageHead').innerHTML = renderRes.pageHeadHtml;
+                V2State.setTiles(tilesRes.tiles, renderRes.sections, renderRes.pageId);
+            } else if (renderRes.pageMissing) {
+                V2.toast('Diese Seite gibt es nicht mehr', 'warning');
+                await reloadAll(null);
             } else {
                 const errMsg = tilesRes.error || renderRes.error || 'Serverfehler';
                 console.error('[Canvas] reloadAll API error:', errMsg);
@@ -673,18 +672,25 @@ const V2Canvas = (function() {
             }
         } catch(err) {
             console.error('[Canvas] reloadAll failed:', err);
-            V2.toast('Fehler beim Laden', 'error');
+            if (loadNumber === _loadNumber) V2.toast('Fehler beim Laden', 'error');
         } finally {
-            if (_gridEl) _gridEl.classList.remove('v2-canvas-loading');
+            if (loadNumber === _loadNumber) {
+                _loading = false;
+                if (_gridEl) _gridEl.classList.remove('v2-canvas-loading');
+            }
         }
+    }
+    
+    function isLoading() {
+        return _loading;
     }
     
     // === Public API ===
     return {
         init,
         renderAllSections,
-        refreshTile,
         reloadAll,
+        isLoading,
         reinitTileScripts,
         syncToolbarColorControl,
         openTileEditorAtField
@@ -699,21 +705,30 @@ const V2Canvas = (function() {
 const V2 = (function() {
     'use strict';
 
+    const SHELL_MENUS = '.v2-page-menu__dropdown[open], .v2-toolbar-overflow[open], .v2-page-switch[open]';
+
     let _shellActionsBound = false;
 
     function closeShellMenus() {
-        document.querySelectorAll('.v2-page-menu__dropdown[open], .v2-toolbar-overflow[open]').forEach((menu) => {
+        document.querySelectorAll(SHELL_MENUS).forEach((menu) => {
             menu.removeAttribute('open');
         });
     }
 
     function initPageMenuInteractions() {
         document.addEventListener('click', (event) => {
-            document.querySelectorAll('.v2-page-menu__dropdown[open], .v2-toolbar-overflow[open]').forEach((menu) => {
+            document.querySelectorAll(SHELL_MENUS).forEach((menu) => {
                 if (!menu.contains(event.target)) {
                     menu.removeAttribute('open');
                 }
             });
+        });
+        document.addEventListener('keydown', (event) => {
+            const menu = event.key === 'Escape' ? document.querySelector(SHELL_MENUS) : null;
+            if (menu) {
+                menu.removeAttribute('open');
+                menu.querySelector('summary').focus();
+            }
         });
     }
 
@@ -822,6 +837,8 @@ const V2 = (function() {
         // State initialisieren mit Server-Daten
         V2State.init({
             tiles: V2_CONFIG.tiles,
+            pages: V2_CONFIG.pages,
+            pageId: V2_CONFIG.pageId,
             renderedSections: V2_CONFIG.renderedSections,
             settings: V2_CONFIG.settings,
             tileTypes: V2_CONFIG.tileTypes
@@ -846,6 +863,9 @@ const V2 = (function() {
 
         // Rechtsklick-Kontextmenü initialisieren
         interactiveModules.contextMenu?.init();
+        
+        // Seitenleiste und Seitenwechsel initialisieren
+        interactiveModules.pages?.init();
         
         // Session-Timer starten
         initSessionTimer();
@@ -1110,7 +1130,7 @@ const V2 = (function() {
         try {
             const result = await V2Api.publish();
             if (result.success) {
-                const tileCount = V2State.getTiles().length;
+                const tileCount = V2State.getAllTiles().length;
                 toast(`Seite veröffentlicht! 🚀 (${tileCount} Kachel${tileCount !== 1 ? 'n' : ''})`, 'success');
                 V2State.setDirty(false);
 
@@ -1165,7 +1185,13 @@ const V2 = (function() {
     }
     
     function openPreview() {
-        _previewWindow = window.open(V2_CONFIG.apiUrl + '?action=preview', 'infohub_preview');
+        const page = V2State.getPages().find((candidate) => candidate.id === V2State.getPageId());
+        // Zeitstempel: Unterscheidet sich nur der #-Teil, lädt ein offenes Vorschaufenster nicht neu
+        const url = `${V2_CONFIG.apiUrl}?action=preview&t=${Date.now()}`;
+        _previewWindow = window.open(page ? `${url}#/${page.slug}` : url, 'infohub_preview');
+        if (page && !_interactiveModules.pages.isPublished(page)) {
+            toast('Diese Seite ist ausgeblendet, die Vorschau zeigt die Startseite', 'warning');
+        }
     }
     
     function openSettings() {
