@@ -30,6 +30,20 @@ return [
         'suites' => ['integration', 'backup', 'service'],
     ],
     [
+        'id' => 'page-service',
+        'path' => __DIR__ . '/integration/test_page_service.php',
+        'label' => 'PageService contract',
+        'description' => 'Slugs, Seitenbaum, Loeschen und Seitenangabe an Kacheln.',
+        'suites' => ['pages', 'integration', 'service'],
+    ],
+    [
+        'id' => 'page-endpoints',
+        'path' => __DIR__ . '/integration/test_page_endpoints.php',
+        'label' => 'Page endpoints',
+        'description' => 'API-Vertrag fuer get_pages, save_page, update_page_tree, delete_page und move_tiles.',
+        'suites' => ['pages', 'contracts', 'api', 'integration'],
+    ],
+    [
         'id' => 'timezone',
         'path' => __DIR__ . '/integration/test_timezone.php',
         'label' => 'Timezone bootstrap',

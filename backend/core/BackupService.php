@@ -20,12 +20,14 @@ class BackupService {
     private FileSystemService $fileSystem;
     private StorageService $tilesStorage;
     private StorageService $settingsStorage;
+    private StorageService $pagesStorage;
 
     public function __construct(
         ?StorageService $tilesStorage = null,
         ?StorageService $settingsStorage = null,
         ?FileSystemService $fileSystem = null,
-        ?string $backendRoot = null
+        ?string $backendRoot = null,
+        ?StorageService $pagesStorage = null
     ) {
         $resolvedBackendRoot = $backendRoot ?? RuntimePaths::backend();
         $this->backendRoot = str_replace('\\', '/', realpath($resolvedBackendRoot) ?: $resolvedBackendRoot);
@@ -36,6 +38,7 @@ class BackupService {
         $this->fileSystem = $fileSystem ?? new FileSystemService();
         $this->tilesStorage = $tilesStorage ?? new StorageService('tiles.json');
         $this->settingsStorage = $settingsStorage ?? new StorageService('settings.json');
+        $this->pagesStorage = $pagesStorage ?? new StorageService('pages.json');
 
         $this->fileSystem->ensureDirectory($this->archiveDir);
         $this->fileSystem->ensureDirectory($this->packageDir);
@@ -64,6 +67,7 @@ class BackupService {
                 'html' => null,
                 'tiles' => null,
                 'settings' => null,
+                'pages' => null,
                 'media' => [],
                 'missingMedia' => []
             ];
@@ -76,6 +80,11 @@ class BackupService {
             if ($this->settingsStorage->exists()) {
                 $this->fileSystem->copyFile($this->settingsStorage->getFilePath(), $dataDir . '/settings.json');
                 $manifestFiles['settings'] = 'data/settings.json';
+            }
+
+            if ($this->pagesStorage->exists()) {
+                $this->fileSystem->copyFile($this->pagesStorage->getFilePath(), $dataDir . '/pages.json');
+                $manifestFiles['pages'] = 'data/pages.json';
             }
 
             if ($html !== null) {
@@ -109,7 +118,7 @@ class BackupService {
                     'tiles' => is_array($tiles) ? count($tiles) : 0,
                     'media' => count($manifestFiles['media']),
                     'missingMedia' => count($manifestFiles['missingMedia']),
-                    'files' => count(array_filter([$manifestFiles['html'], $manifestFiles['tiles'], $manifestFiles['settings']])) + count($manifestFiles['media'])
+                    'files' => count(array_filter([$manifestFiles['html'], $manifestFiles['tiles'], $manifestFiles['settings'], $manifestFiles['pages']])) + count($manifestFiles['media'])
                 ],
                 'files' => $manifestFiles,
                 'sizeBytes' => $this->fileSystem->getDirectorySize($snapshotDir)
@@ -315,6 +324,14 @@ class BackupService {
             if ($restoreEditorState && !empty($backup['paths']['tiles']) && $this->fileSystem->exists($backup['paths']['tiles'])) {
                 $this->fileSystem->copyFile($backup['paths']['tiles'], $this->tilesStorage->getFilePath());
                 $restored[] = 'tiles';
+
+                if (!empty($backup['paths']['pages']) && $this->fileSystem->exists($backup['paths']['pages'])) {
+                    $this->fileSystem->copyFile($backup['paths']['pages'], $this->pagesStorage->getFilePath());
+                    $restored[] = 'pages';
+                } elseif ($this->pagesStorage->exists() && !$this->pagesStorage->write([])) {
+                    // Zum gesicherten Stand gab es noch keine Unterseiten, die heutigen gehoeren nicht dazu
+                    throw new RuntimeException('Unterseiten konnten nicht zurückgesetzt werden');
+                }
             }
 
             if ($restoreEditorState && !empty($backup['paths']['settings']) && $this->fileSystem->exists($backup['paths']['settings'])) {
@@ -514,12 +531,14 @@ class BackupService {
         $htmlRelative = $manifest['files']['html'] ?? null;
         $tilesRelative = $manifest['files']['tiles'] ?? null;
         $settingsRelative = $manifest['files']['settings'] ?? null;
+        $pagesRelative = $manifest['files']['pages'] ?? null;
         $mediaRelative = $manifest['files']['media'] ?? [];
         $missingMedia = $manifest['files']['missingMedia'] ?? [];
 
         $htmlPath = is_string($htmlRelative) ? $snapshotDir . '/' . $htmlRelative : null;
         $tilesPath = is_string($tilesRelative) ? $snapshotDir . '/' . $tilesRelative : null;
         $settingsPath = is_string($settingsRelative) ? $snapshotDir . '/' . $settingsRelative : null;
+        $pagesPath = is_string($pagesRelative) ? $snapshotDir . '/' . $pagesRelative : null;
         $createdTs = (int)($manifest['createdTs'] ?? strtotime($manifest['createdAt'] ?? 'now') ?: $this->fileSystem->modifiedTime($manifestPath));
         $sizeBytes = (int)($manifest['sizeBytes'] ?? $this->fileSystem->getDirectorySize($snapshotDir));
 
@@ -551,12 +570,14 @@ class BackupService {
                 'html' => $htmlPath,
                 'tiles' => $tilesPath,
                 'settings' => $settingsPath,
+                'pages' => $pagesPath,
                 'mediaRoot' => $snapshotDir . '/media',
                 'files' => array_values(array_filter([
                     $manifestPath,
                     $htmlPath,
                     $tilesPath,
-                    $settingsPath
+                    $settingsPath,
+                    $pagesPath
                 ]))
             ]
         ];

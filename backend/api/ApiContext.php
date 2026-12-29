@@ -22,6 +22,10 @@ class ApiContext {
         return $this->container->tileService();
     }
 
+    public function pageService(): PageService {
+        return $this->container->pageService();
+    }
+
     public function generatorService(): GeneratorService {
         return $this->container->generatorService();
     }

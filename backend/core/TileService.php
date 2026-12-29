@@ -10,8 +10,10 @@ class TileService {
     
     private StorageService $storage;
     private TileRegistry $tileRegistry;
+    private PageService $pages;
     
-    public function __construct(?TileRegistry $tileRegistry = null, ?StorageService $storage = null) {
+    public function __construct(?TileRegistry $tileRegistry = null, ?StorageService $storage = null, ?PageService $pages = null) {
+        $this->pages = $pages ?? new PageService();
         $this->storage = $storage ?? new StorageService('tiles.json');
         $this->tileRegistry = $tileRegistry ?? TileRegistry::shared();
     }
@@ -28,6 +30,16 @@ class TileService {
         return $tiles;
     }
     
+    /**
+     * Kacheln einer Seite, sortiert. null = Startseite.
+     */
+    public function getTilesForPage(?string $pageId): array {
+        return array_values(array_filter(
+            $this->getTiles(),
+            static fn(array $tile): bool => ($tile['pageId'] ?? null) === $pageId
+        ));
+    }
+
     /**
      * Gibt eine einzelne Tile zurück
      * 
@@ -96,6 +108,16 @@ class TileService {
         
         // 6. Speichern
         $tiles = $this->storage->read();
+
+        // Fehlt pageId, gilt die gespeicherte Seite: Ein alter Editor-Tab wuerde die Kachel sonst auf die Startseite schieben.
+        if (!array_key_exists('pageId', $tileData) && !$isNew) {
+            $tileData['pageId'] = $this->getTile($tileData['id'])['pageId'] ?? null;
+        }
+        if (empty($tileData['pageId'])) {
+            unset($tileData['pageId']);
+        } elseif (!is_string($tileData['pageId']) || $this->pages->getPage($tileData['pageId']) === null) {
+            return ['success' => false, 'errors' => ['Die Seite dieser Kachel gibt es nicht mehr']];
+        }
         
         if ($isNew) {
             $tiles[] = $tileData;
@@ -190,6 +212,75 @@ class TileService {
         return ['success' => true];
     }
     
+    /**
+     * Verschiebt Kacheln ans Ende einer Seite, untereinander bleibt die Reihenfolge erhalten.
+     *
+     * @param string[] $ids
+     * @param string|null $pageId null = Startseite
+     */
+    public function moveTiles(array $ids, ?string $pageId): array {
+        if ($pageId !== null && $this->pages->getPage($pageId) === null) {
+            return ['success' => false, 'error' => 'Seite nicht gefunden'];
+        }
+
+        $tiles = $this->getTiles();
+        $position = 0;
+        foreach ($tiles as $tile) {
+            if (($tile['pageId'] ?? null) === $pageId && !in_array($tile['id'], $ids, true)) {
+                $position = max($position, (int) ($tile['position'] ?? 0));
+            }
+        }
+
+        $moved = 0;
+        foreach ($tiles as &$tile) {
+            if (!in_array($tile['id'], $ids, true)) {
+                continue;
+            }
+            unset($tile['pageId']);
+            if ($pageId !== null) {
+                $tile['pageId'] = $pageId;
+            }
+            $position += 10;
+            $tile['position'] = $position;
+            $tile['updated'] = date('c');
+            $moved++;
+        }
+        unset($tile);
+
+        if ($moved === 0) {
+            return ['success' => false, 'error' => 'Tile nicht gefunden'];
+        }
+
+        $this->sortTiles($tiles);
+        if (!$this->storage->write($tiles)) {
+            return ['success' => false, 'error' => 'Speichern fehlgeschlagen'];
+        }
+
+        LogService::info('TileService', 'Tiles moved', ['count' => $moved, 'pageId' => $pageId]);
+
+        return ['success' => true, 'count' => $moved];
+    }
+
+    /**
+     * Löscht alle Kacheln der angegebenen Seiten.
+     *
+     * @param string[] $pageIds
+     */
+    public function deleteTilesOfPages(array $pageIds): array {
+        $tiles = $this->storage->read();
+        $remaining = array_values(array_filter(
+            $tiles,
+            static fn(array $tile): bool => !in_array($tile['pageId'] ?? null, $pageIds, true)
+        ));
+
+        $count = count($tiles) - count($remaining);
+        if ($count > 0 && !$this->storage->write($remaining)) {
+            return ['success' => false, 'error' => 'Löschen fehlgeschlagen'];
+        }
+
+        return ['success' => true, 'count' => $count];
+    }
+
     /**
      * Sortiert Tiles nach Position (aufsteigend), bei Gleichheit nach ID
      */

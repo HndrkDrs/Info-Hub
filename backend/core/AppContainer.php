@@ -46,7 +46,9 @@ class AppContainer {
             return new BackupService(
                 $this->storage('tiles.json'),
                 $this->storage('settings.json'),
-                $this->fileSystem()
+                $this->fileSystem(),
+                null,
+                $this->storage('pages.json')
             );
         });
     }
@@ -67,6 +69,12 @@ class AppContainer {
         });
     }
 
+    public function pageService(): PageService {
+        return $this->service('page', function(): PageService {
+            return new PageService($this->storage('pages.json'));
+        });
+    }
+
     public function settingsService(): SettingsService {
         return $this->service('settings', function(): SettingsService {
             return new SettingsService($this->storage('settings.json'), $this->configService());
@@ -81,7 +89,7 @@ class AppContainer {
 
     public function tileService(): TileService {
         return $this->service('tile', function(): TileService {
-            return new TileService($this->tileRegistry(), $this->storage('tiles.json'));
+            return new TileService($this->tileRegistry(), $this->storage('tiles.json'), $this->pageService());
         });
     }
 
