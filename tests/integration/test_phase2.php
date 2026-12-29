@@ -69,6 +69,8 @@ function buildSampleFieldValue(string $tileType, string $fieldName, array $meta)
             return ($meta['mediaType'] ?? '') === 'backgrounds'
                 ? '/backend/media/header/test.jpg'
                 : '/backend/media/images/test.jpg';
+        case 'page':
+            return PageService::HOME_TARGET;
         case 'text':
         default:
             if (strpos($fieldNameLower, 'date') !== false) {

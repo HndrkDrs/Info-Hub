@@ -8,6 +8,7 @@
  * - caption (Optional): Bildunterschrift
  * - lightbox (Optional): Lightbox aktivieren (default: true)
  * - link (Optional): URL für Bildklick (nur wenn Lightbox deaktiviert)
+ * - linkPage (Optional): Seite für Bildklick, hat Vorrang vor link
  */
 
 class ImageTile extends TileBase {
@@ -75,6 +76,12 @@ HTML;
                 'label' => 'Link-URL (nur ohne Lightbox)',
                 'required' => false,
                 'placeholder' => 'https://beispiel.de'
+            ],
+            'linkPage' => [
+                'type' => 'page',
+                'label' => 'Link auf Seite (nur ohne Lightbox)',
+                'required' => false,
+                'hint' => 'Hat Vorrang vor der Link-URL'
             ]
         ];
     }
@@ -102,6 +109,15 @@ HTML;
         return $errors;
     }
     
+    /**
+     * Fehlt die Zielseite, erscheint das Bild ohne Link.
+     */
+    public function prepareData(array $data, PageService $pages): ?array {
+        $target = empty($data['linkPage']) ? null : $pages->resolveTarget($data['linkPage']);
+
+        return ['linkPageHref' => $target['href'] ?? ''] + $data;
+    }
+    
     public function render(array $data): string {
         $title = $this->esc($data['title'] ?? '');
         $showTitle = $data['showTitle'] ?? false;
@@ -126,6 +142,12 @@ HTML;
     <img src="{$image}" alt="{$title}" loading="lazy">
 </div>
 HTML;
+        } elseif (!empty($data['linkPage'])) {
+            $pageHref = $this->esc($data['linkPageHref'] ?? '');
+            $img = "    <img src=\"{$image}\" alt=\"{$title}\" loading=\"lazy\">\n";
+            $html .= $pageHref !== ''
+                ? "<a href=\"{$pageHref}\" class=\"tile-image-container tile-image-link\">\n{$img}</a>\n"
+                : "<div class=\"tile-image-container\">\n{$img}</div>\n";
         } elseif (!empty($link)) {
             // Link-Funktion (nur wenn Lightbox deaktiviert)
             $safeLink = $this->safeHref($data['link'] ?? '');

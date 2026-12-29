@@ -77,8 +77,8 @@ foreach ($definitions as $type => $definition) {
 // Vor dem Umbau hartcodiert in insert.js / canvas.js
 $checks['Full-width types are separator and section'] = array_keys(array_filter($definitions, static fn(array $d) => $d['fullWidth'])) === ['section', 'separator'];
 $checks['Only separator has no color option'] = array_keys(array_filter($definitions, static fn(array $d) => !$d['colorOption'])) === ['separator'];
-$checks['New tiles open the form first for exactly the former needsInput types'] =
-    array_keys(array_filter($definitions, 'opensFormBeforeSave')) === ['contact', 'download', 'iframe', 'image', 'link'];
+$checks['New tiles open the form first for exactly the former needsInput types and pagelink'] =
+    array_keys(array_filter($definitions, 'opensFormBeforeSave')) === ['contact', 'download', 'iframe', 'image', 'link', 'pagelink'];
 
 $tileService->saveTile(['type' => 'separator', 'data' => []]);
 $savedSeparator = array_values(array_filter($tileService->getTiles(), static fn(array $t) => $t['type'] === 'separator'))[0] ?? [];

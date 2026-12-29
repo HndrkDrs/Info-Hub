@@ -163,7 +163,7 @@ class GeneratorService {
      * 
      * @param array $tile Komplettes Tile-Objekt (type, size, style, colorScheme, data, ...)
      * @param bool $applyScheduledVisibility Wenn false, werden zeitgesteuerte Tiles im Editor nicht versteckt
-     * @return string|null HTML-String oder null bei unbekanntem Typ
+     * @return string|null HTML-String, null bei unbekanntem Typ oder wenn die Kachel nicht veröffentlicht wird
      */
     public function renderSingleTile(array $tile, bool $applyScheduledVisibility = true): ?string {
         $type = $tile['type'] ?? '';
@@ -179,6 +179,15 @@ class GeneratorService {
             return null;
         }
         
+        $data = $instance->prepareData($tile['data'] ?? [], $this->pageService);
+        if ($data === null) {
+            if ($applyScheduledVisibility) {
+                return null;
+            }
+            // Editor: Kachel bleibt sichtbar und bearbeitbar
+            $data = array_intersect_key($tile['data'] ?? [], $instance->getFieldMeta());
+        }
+        
         // Tile-Wrapper mit gemeinsamen Klassen
         $size = $instance->isFullWidth() ? 'full' : htmlspecialchars($tile['size'] ?? 'medium');
         $style = htmlspecialchars($tile['style'] ?? 'card');
@@ -187,7 +196,7 @@ class GeneratorService {
         
         // Zusätzliche Klassen vom Tile (z.B. fullRow bei Akkordeon)
         $extraClasses = '';
-        $wrapperClasses = $instance->getWrapperClasses($tile['data'] ?? []);
+        $wrapperClasses = $instance->getWrapperClasses($data);
         if (!empty($wrapperClasses)) {
             $extraClasses = ' ' . implode(' ', array_map('htmlspecialchars', $wrapperClasses));
         }
@@ -199,7 +208,7 @@ class GeneratorService {
             : '';
         
         $html = "<div class=\"tile tile-{$type} size-{$size} style-{$style} color-{$colorScheme}{$extraClasses}\"{$scheduleAttrs}{$hiddenStyle} data-tile-id=\"{$id}\">\n";
-        $html .= $instance->render($tile['data'] ?? []);
+        $html .= $instance->render($data);
         $html .= "</div>\n";
         
         return $html;

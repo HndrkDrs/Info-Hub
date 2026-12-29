@@ -4,6 +4,8 @@ import V2ContextMenu from './context-menu.js';
 import { V2Canvas } from './canvas.js';
 import { askBeforePageDelete } from './delete-dialog.js';
 import { openPageDialog } from './page-dialog.js';
+import { HOME_LABEL, ancestorsOf, descendantsOf, getPage, isPublished, linksToPages, pageTitle } from './page-tree.js';
+import { createDraftTile } from './tile-defaults.js';
 import { showToast } from './toast.js';
 
 /**
@@ -15,8 +17,6 @@ import { showToast } from './toast.js';
 
 const V2Pages = (function() {
     'use strict';
-
-    const HOME_LABEL = 'Start';
 
     let _bar = null;
 
@@ -30,38 +30,6 @@ const V2Pages = (function() {
         V2State.on('state:tiles-changed', onCanvasChanged);
         V2State.on('state:pages-changed', render);
         onCanvasChanged();
-    }
-
-    // === Seiten nachschlagen ===
-
-    function getPage(id) {
-        return V2State.getPages().find((page) => page.id === id) || null;
-    }
-
-    function titleOf(id) {
-        return getPage(id)?.title || HOME_LABEL;
-    }
-
-    /**
-     * Übergeordnete Seiten, oberste zuerst.
-     */
-    function ancestorsOf(page) {
-        const ancestors = [];
-        for (let parent = getPage(page?.parentId); parent; parent = getPage(parent.parentId)) {
-            ancestors.unshift(parent);
-        }
-        return ancestors;
-    }
-
-    function descendantsOf(id) {
-        return V2State.getPages().filter((page) => ancestorsOf(page).some((ancestor) => ancestor.id === id));
-    }
-
-    /**
-     * Ob die Seite auf der Website landet: Eine ausgeblendete Seite nimmt ihre Unterseiten mit.
-     */
-    function isPublished(page) {
-        return [...ancestorsOf(page), page].every((candidate) => candidate.visible !== false);
     }
 
     // === Seite öffnen ===
@@ -147,13 +115,14 @@ const V2Pages = (function() {
     // === Anlegen, Bearbeiten, Löschen ===
 
     function create() {
-        return openPageDialog({ parentId: V2State.getPageId() }, parentOptions(null), save);
+        const pageId = V2State.getPageId();
+        return openPageDialog({ parentId: pageId }, { parents: parentOptions(null), linkFrom: pageTitle(pageId) }, save);
     }
 
     async function edit(id) {
         const page = getPage(id);
         if (!page) return;
-        const answer = await openPageDialog(page, parentOptions(id), save);
+        const answer = await openPageDialog(page, { parents: parentOptions(id) }, save);
         if (answer === 'delete') {
             await remove(page);
         }
@@ -172,7 +141,7 @@ const V2Pages = (function() {
     /**
      * @returns {Promise<string>} Fehlermeldung oder ''
      */
-    async function save(data) {
+    async function save(data, { linkHere }) {
         try {
             const result = await V2Api.savePage(data);
             if (!result.success) {
@@ -182,11 +151,27 @@ const V2Pages = (function() {
             V2State.setDirty(true);
             V2State.setPages(result.pages);
             showToast(data.id ? 'Seite gespeichert' : 'Seite angelegt', 'success');
+            if (linkHere) {
+                await insertPageLink(result.page.id);
+            }
             void (data.id ? V2Canvas.reloadAll() : open(result.page.id));
             return '';
         } catch (error) {
             console.error('[Pages] save failed:', error);
             return 'Speichern fehlgeschlagen';
+        }
+    }
+
+    /**
+     * Fügt am Ende der geöffneten Seite einen Seitenlink ein.
+     */
+    async function insertPageLink(targetId) {
+        const lastPosition = Math.max(0, ...V2State.getTiles().map((tile) => Number(tile.position) || 0));
+        const tile = createDraftTile('pagelink', V2State.getTileTypes().pagelink, lastPosition + 10, V2State.getPageId());
+        tile.data.page = targetId;
+        const result = await V2Api.saveTile(tile);
+        if (!result.success) {
+            showToast('Seitenlink fehlt noch: ' + (result.error || 'Unbekannt'), 'error');
         }
     }
 
@@ -199,7 +184,14 @@ const V2Pages = (function() {
             descendants.length > 0 ? countLabel(descendants.length, 'Unterseite', 'Unterseiten') : ''
         ].filter(Boolean).join(' und ');
 
-        const answer = await askBeforePageDelete(page.title, { contents, targetTitle: titleOf(page.parentId) });
+        const linkCount = linksToPages([page.id]).length;
+        const nestedLinkCount = linksToPages(removedIds).length - linkCount;
+        const linkNote = [
+            linkCount > 0 ? countLabel(linkCount, 'Link auf diese Seite verliert sein Ziel.', 'Links auf diese Seite verlieren ihr Ziel.') : '',
+            nestedLinkCount > 0 ? `„Alles löschen“ trifft auch ${countLabel(nestedLinkCount, 'Link', 'Links')} auf Unterseiten.` : ''
+        ].join(' ').trim();
+
+        const answer = await askBeforePageDelete(page.title, { contents, targetTitle: pageTitle(page.parentId), linkNote });
         if (answer === 'cancel') return;
 
         try {
@@ -278,7 +270,10 @@ const V2Pages = (function() {
 
     function pageNotes(page) {
         if (!isPublished(page)) return ['Nicht im Export'];
-        const notes = page.inMenu ? [] : ['Nicht im Menü'];
+        const notes = [];
+        if (!page.inMenu) {
+            notes.push(linksToPages([page.id]).length > 0 ? 'Nicht im Menü' : 'Nicht verlinkt');
+        }
         const scheduleLabel = V2ContextMenu.getVisibilityStatus(page).badgeLabel;
         return scheduleLabel ? [...notes, scheduleLabel] : notes;
     }
@@ -294,9 +289,7 @@ const V2Pages = (function() {
 
     return {
         init,
-        open,
-        getPage,
-        isPublished
+        open
     };
 })();
 

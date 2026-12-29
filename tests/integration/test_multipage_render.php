@@ -117,6 +117,40 @@ $generator = new GeneratorService();
 $canvas = static fn(?string $pageId): string => implode('', array_column($generator->renderCanvasSections($pageId), 'html'));
 $checks['Canvas zeigt nur die gewählte Seite'] = str_contains($canvas(null), 'aufstart') && !str_contains($canvas(null), 'aufjetzt') && str_contains($canvas('p_jetzt'), 'aufjetzt') && !str_contains($canvas('p_jetzt'), 'aufstart');
 
+// --- Links auf Seiten ---
+$link = static fn(string $id, string $target, array $data = [], string $type = 'pagelink'): array => ['type' => $type, 'data' => $data + ['page' => $target]] + tile($id);
+$image = static fn(string $id, string $target, array $data = []): array => $link($id, '', $data + ['title' => $id, 'image' => '/backend/media/images/x.jpg', 'lightbox' => false, 'linkPage' => $target], 'image');
+$pageStorage->write([
+    page('p_ziel', 'Ziel', null, 10, ['title' => 'Ziel & Mehr', 'slug' => 'ziel']),
+    page('p_entwurf', 'Entwurf', null, 20, ['visible' => false]),
+]);
+$tileStorage->write([
+    $link('l_ohne', 'p_ziel'), $link('l_eigen', 'p_ziel', ['title' => 'Mein Titel', 'description' => 'Beschreibung', 'linkText' => 'Los']),
+    $link('l_start', 'start'), $link('l_weg', 'p_weg'), $link('l_entwurf', 'p_entwurf'),
+    // Berechnete Werte duerfen sich nicht ueber gespeicherte Daten einschleusen lassen
+    $link('l_boese', 'p_weg', ['target' => ['href' => 'javascript:alert(1)', 'title' => 'Boese']]),
+    $image('i_ziel', 'p_ziel', ['link' => 'https://example.com']), $image('i_weg', 'p_weg', ['link' => 'https://example.com', 'linkHref' => 'javascript:alert(1)']),
+    $image('i_url', '', ['link' => 'https://example.com']),
+]);
+$linkedHtml = renderedSite();
+$linked = xpath($linkedHtml);
+$tilePath = static fn(string $id): string => '//div[@data-tile-id="' . $id . '"]';
+$checks['Seitenlink ohne Titel zeigt den Titel der Zielseite'] = texts($linked, $tilePath('l_ohne') . '//a[@href="#/ziel"]//h3') === ['Ziel & Mehr'];
+$checks['Seitenlink mit eigenem Titel, Beschreibung und Linktext'] = texts($linked, $tilePath('l_eigen') . '//h3') === ['Mein Titel'] && str_contains(texts($linked, $tilePath('l_eigen'))[0] ?? '', 'Beschreibung') && str_contains(texts($linked, $tilePath('l_eigen'))[0] ?? '', 'Los');
+$checks['Seitenlink zur Startseite'] = texts($linked, $tilePath('l_start') . '//a[@href="#/"]//h3') === ['Start'];
+$checks['Seitenlink ohne erreichbares Ziel fehlt auf der Website'] = $linked->query($tilePath('l_weg') . '|' . $tilePath('l_entwurf') . '|' . $tilePath('l_boese'))->length === 0;
+$checks['Bild verlinkt auf die Seite, Vorrang vor der URL'] = $linked->query($tilePath('i_ziel') . '//a[@href="#/ziel"][not(@target)]/img')->length === 1;
+$checks['Bild ohne erreichbares Ziel bleibt, aber ohne Link'] = $linked->query($tilePath('i_weg') . '//img')->length === 1 && $linked->query($tilePath('i_weg') . '//a')->length === 0;
+$checks['Bild mit URL bleibt wie bisher'] = $linked->query($tilePath('i_url') . '//a[@href="https://example.com"][@target="_blank"]')->length === 1;
+$checks['Kein javascript: aus gespeicherten Daten'] = !str_contains($linkedHtml, 'javascript:alert');
+$linkCanvas = (new GeneratorService())->renderCanvasSections(null);
+$checks['Editor zeigt alle Seitenlinks und nennt das fehlende Ziel'] = count($linkCanvas[0]['tileIds']) === 9 && substr_count($linkCanvas[0]['html'], 'data-tile-id=') === 9 && substr_count($linkCanvas[0]['html'], 'Zielseite fehlt') === 3;
+
+$pages = json_decode(json_encode($pageStorage->read()), true);
+$pages[0]['title'] = 'Umbenannt';
+$pageStorage->write($pages);
+$checks['Umbenannte Zielseite ändert den Titel des Links'] = texts(xpath(renderedSite()), $tilePath('l_ohne') . '//h3') === ['Umbenannt'];
+
 $allPass = true;
 foreach ($checks as $name => $passed) {
     echo ($passed ? '  ✅ ' : '  ❌ ') . $name . "\n";

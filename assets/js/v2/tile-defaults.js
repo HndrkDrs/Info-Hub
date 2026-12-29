@@ -1,5 +1,5 @@
 /**
- * V2 Tile Defaults - Startwerte neuer Kacheln und die Frage, ob eine Kachel schon Inhalt hat.
+ * V2 Tile Defaults - Neue Kacheln und die Frage, ob eine Kachel schon Inhalt hat.
  * Grundlage ist die Typ-Definition aus TileBase::getEditorDefinition().
  */
 
@@ -10,6 +10,24 @@ export function getStartData(type, typeDef) {
     return {
         title: 'Neue ' + (typeDef.name || type),
         ...JSON.parse(JSON.stringify(typeDef.defaultData || {}))
+    };
+}
+
+/**
+ * Baut eine neue Kachel aus der Typ-Definition, noch ohne id.
+ *
+ * @param {string|null} pageId Seite der Kachel, null = Startseite
+ */
+export function createDraftTile(type, typeDef, position, pageId) {
+    const layout = typeDef.defaultLayout || { size: 'medium', style: 'card' };
+    return {
+        type,
+        position,
+        pageId,
+        size: layout.size,
+        style: layout.style,
+        colorScheme: 'default',
+        data: getStartData(type, typeDef)
     };
 }
 

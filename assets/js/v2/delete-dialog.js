@@ -27,19 +27,20 @@ export function askBeforeDelete(name, { canHide }) {
  * Rückfrage vor dem Löschen einer Seite. Leere Seiten haben nichts zu verschieben.
  *
  * @param {string} title Titel der Seite
- * @param {{contents: string, targetTitle: string}} options contents: Umfang als Text, leer bei leerer Seite
+ * @param {{contents: string, targetTitle: string, linkNote: string}} options contents: Umfang als Text, leer bei leerer
+ *     Seite; linkNote: Hinweis auf Links, die ihr Ziel verlieren
  * @returns {Promise<'cancel'|'delete'|'move'>}
  */
-export function askBeforePageDelete(title, { contents, targetTitle }) {
+export function askBeforePageDelete(title, { contents, targetTitle, linkNote }) {
     if (contents === '') {
-        return askChoice(`Seite „${title}“ löschen?`, 'Die Seite ist leer. Links auf ihre Adresse führen danach zur Startseite.', [
+        return askChoice(`Seite „${title}“ löschen?`, `Die Seite ist leer. ${linkNote}`, [
             { value: 'delete', label: '🗑️ Löschen', className: 'v2-btn-danger', preselected: true }
         ]);
     }
 
     return askChoice(
         `Seite „${title}“ löschen?`,
-        `Dazu gehören ${contents}. Verschieben behält sie und legt sie eine Ebene höher ab, bei „${targetTitle}“. „Alles löschen“ lässt sich nicht rückgängig machen.`,
+        `Dazu gehören ${contents}. Verschieben behält sie und legt sie eine Ebene höher ab, bei „${targetTitle}“. „Alles löschen“ lässt sich nicht rückgängig machen. ${linkNote}`,
         [
             { value: 'delete', label: '🗑️ Alles löschen', className: 'v2-btn-danger' },
             { value: 'move', label: `Verschieben nach „${targetTitle}“`, className: 'v2-btn-primary', preselected: true }

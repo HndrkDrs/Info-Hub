@@ -1,0 +1,42 @@
+/**
+ * PageLinkTile Styles - Knopf und Farben kommen aus LinkTile.css (.link-card, .link-cta)
+ */
+
+.tile-pagelink .link-card {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    color: inherit;
+    text-decoration: none;
+}
+
+.tile-pagelink .link-title {
+    flex: none;
+    margin-bottom: 0.75rem;
+}
+
+.tile-pagelink .link-description {
+    text-align: left;
+}
+
+.tile-pagelink .link-cta {
+    align-self: flex-start;
+    margin-top: auto;
+}
+
+.pagelink-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    margin-bottom: 1rem;
+    border-radius: var(--border-radius);
+    object-fit: cover;
+}
+
+/* Nur im Editor: Die Website laesst die Kachel weg */
+.pagelink-missing {
+    padding: 1rem;
+    border: 2px dashed currentColor;
+    border-radius: var(--border-radius);
+    opacity: 0.7;
+}

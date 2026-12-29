@@ -45,6 +45,11 @@ const back = async (delta) => { win().history.go(delta); await sleep(150); };
         check('Abgelaufene Seite fehlt im Menü', win().getComputedStyle($('[data-nav-page="vorbei"]')).display, 'none');
         check('Unterseite einer abgelaufenen Seite fehlt im Menü', $('[data-nav-page="vorbeikind"]').getClientRects().length, 0);
 
+        check('Seitenlink auf eine abgelaufene Seite ist ausgeblendet', [$('[data-tile-id="linkda"]').getClientRects().length, $('[data-tile-id="linkweg"]').getClientRects().length].join(), '1,0');
+        await link('[data-tile-id="linkda"] a');
+        check('Seitenlink öffnet die Seite', active(), 'freizeit');
+        await back(-1);
+
         win().scrollTo({ top: 300, behavior: 'instant' });
         await sleep(400);
         await link('#siteNavList a[href="#/freizeit"]');

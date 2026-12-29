@@ -6,11 +6,12 @@ import { showDialog } from './dialog.js';
 
 /**
  * @param {object} page Vorbelegung; ohne id wird eine neue Seite angelegt
- * @param {Array<{id: string, title: string, depth: number}>} parents mögliche übergeordnete Seiten
- * @param {(data: object) => Promise<string>} onSave speichert, liefert eine Fehlermeldung oder ''
+ * @param {{parents: Array<{id: string, title: string, depth: number}>, linkFrom?: string}} options
+ *     parents: mögliche übergeordnete Seiten; linkFrom: Titel der geöffneten Seite, auf der ein Seitenlink entstehen kann
+ * @param {(data: object, options: {linkHere: boolean}) => Promise<string>} onSave speichert, liefert eine Fehlermeldung oder ''
  * @returns {Promise<'cancel'|'saved'|'delete'>}
  */
-export async function openPageDialog(page, parents, onSave) {
+export async function openPageDialog(page, { parents, linkFrom = '' }, onSave) {
     const isNew = !page.id;
     const schedule = page.visibilitySchedule || {};
     const dialog = document.createElement('dialog');
@@ -50,6 +51,12 @@ export async function openPageDialog(page, parents, onSave) {
                     </label>
                     <small class="v2-field-hint">Ohne Haken fehlt die Seite samt Unterseiten auf der Website.</small>
                 </div>
+                ${isNew ? `
+                <div class="v2-field">
+                    <label class="v2-field-checkbox-label">
+                        <input type="checkbox" class="v2-field-checkbox" name="linkHere"> <span data-link-here></span>
+                    </label>
+                </div>` : ''}
                 <div class="v2-field v2-page-schedule">
                     <div>
                         <label class="v2-field-label" for="v2PageShowFrom">Einblenden ab</label>
@@ -86,6 +93,10 @@ export async function openPageDialog(page, parents, onSave) {
     field('showFrom').value = (schedule.showFrom || '').substring(0, 16);
     field('showUntil').value = (schedule.showUntil || '').substring(0, 16);
 
+    if (isNew) {
+        form.querySelector('[data-link-here]').textContent = `Seitenlink auf „${linkFrom}“ einfügen`;
+    }
+
     const updateHints = () => {
         form.querySelector('[data-menu-title]').hidden = !field('inMenu').checked;
         const slugChanged = !isNew && field('slug').value.trim() !== page.slug;
@@ -115,7 +126,7 @@ export async function openPageDialog(page, parents, onSave) {
             inMenu: field('inMenu').checked,
             visible: field('visible').checked,
             visibilitySchedule: { showFrom: field('showFrom').value, showUntil: field('showUntil').value }
-        });
+        }, { linkHere: isNew && field('linkHere').checked });
         saveButton.disabled = false;
         if (message) {
             error.textContent = message;

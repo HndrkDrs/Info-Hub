@@ -8,6 +8,9 @@
 
 class PageService {
 
+    /** Linkziel "Startseite", siehe resolveTarget() */
+    public const HOME_TARGET = 'start';
+
     private const MAX_TITLE_LENGTH = 120;
     private const MAX_SLUG_LENGTH = 60;
 
@@ -37,6 +40,26 @@ class PageService {
         foreach ($this->getPages() as $page) {
             if ($page['id'] === $id) {
                 return $page;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Adresse und Titel eines Linkziels.
+     *
+     * @param mixed $target Seiten-ID oder HOME_TARGET
+     * @return array{href: string, title: string}|null null, wenn es die Seite nicht gibt oder sie nicht veroeffentlicht wird
+     */
+    public function resolveTarget(mixed $target): ?array {
+        if ($target === self::HOME_TARGET) {
+            return ['href' => SiteLayout::href(null), 'title' => SiteLayout::HOME_LABEL];
+        }
+
+        foreach (SiteLayout::exportable($this->getPages()) as $page) {
+            if ($page['id'] === $target) {
+                return ['href' => SiteLayout::href($page), 'title' => $page['title']];
             }
         }
 
