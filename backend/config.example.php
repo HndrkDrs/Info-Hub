@@ -32,6 +32,9 @@ if (DEBUG_MODE) {
 // WEITERE EINSTELLUNGEN
 // ============================================
 
+// Zeitzone für angezeigte Uhrzeiten und die Zeitsteuerung der Kacheln (Standard: Europe/Berlin)
+define('TIMEZONE', 'Europe/Berlin');
+
 // Session-Timeout in Sekunden (Standard: 1 Stunde)
 define('SESSION_TIMEOUT', 3600);
 

@@ -107,7 +107,7 @@ Die Einträge sind zusätzlich unter `/impressum` und `/datenschutz` erreichbar.
 Im Menü **Seite** in der Kopfleiste findest du:
 
 - **Letzte Veröffentlichung zurücknehmen**: stellt den Stand vor dem letzten Veröffentlichen wieder her
-- **Backup-Verwaltung**: ältere Stände ansehen, exportieren oder wiederherstellen
+- **Backup-Verwaltung**: ältere Stände ansehen, exportieren oder wiederherstellen. Nach dem Wiederherstellen des Editor-Stands öffnet sich direkt der Editor.
 
 ## Sitzung
 

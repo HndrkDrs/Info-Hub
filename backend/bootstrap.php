@@ -46,6 +46,13 @@ if (file_exists($bootstrapConfigPath)) {
     }
 }
 
+// Ohne gesetzte Zeitzone rechnet PHP in UTC. Dann stimmen angezeigte Uhrzeiten nicht, und die Zeitsteuerung
+// der Kacheln (Ortszeit ohne Offset) greift beim Veroeffentlichen zur falschen Stunde.
+$bootstrapTimezone = defined('TIMEZONE') ? (string) constant('TIMEZONE') : '';
+if ($bootstrapTimezone === '' || !@date_default_timezone_set($bootstrapTimezone)) {
+    date_default_timezone_set('Europe/Berlin');
+}
+
 // Session-Cookie haerten, bevor irgendein Entry-Point oder Service die Session startet.
 // Werte aus config.php (z.B. SameSite=Strict) bleiben erhalten; ergaenzt wird nur, was fehlt.
 // SameSite=Lax als Minimum verhindert, dass Cross-Site-POSTs die Admin-Session mitsenden.
@@ -82,7 +89,8 @@ unset(
     $bootstrapContainer,
     $bootstrapCookieParams,
     $bootstrapMode,
-    $bootstrapStartSession
+    $bootstrapStartSession,
+    $bootstrapTimezone
 );
 
 return $bootstrap;

@@ -167,6 +167,9 @@ Alle Einstellungen werden in `/backend/config.php` verwaltet:
 // DEBUG_MODE systemweit ein/ausschalten
 define('DEBUG_MODE', false);  // true für Development
 
+// Zeitzone für Uhrzeiten und Zeitsteuerung; fehlt die Zeile, gilt Europe/Berlin
+define('TIMEZONE', 'Europe/Berlin');
+
 // Session-Timeout, Upload-Limits, etc.
 ```
 
