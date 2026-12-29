@@ -20,12 +20,8 @@
 
 ## Struktur und Layout
 
-- [ ] **Multipage-Modus (simulierte Unterseiten)**: Look & Feel einer mehrseitigen Website, technisch weiterhin eine einzige generierte HTML-Datei
-  - Neue Seite wird im Editor angelegt wie ein Abschnitt; innerhalb der Seite lassen sich alle Kacheln wie gewohnt verschachteln, auch Seiten in Seiten
-  - Darstellung als Fullscreen-Modal unterhalb der Kopfleiste, ergänzt um eine einfache Menüführung (Navigation/Zurück)
-  - Eigene URL pro Unterseite per Hash (z.B. `#/anmeldung`), damit Browser-Zurück, Teilen und Lesezeichen funktionieren
-  - Verlinkung: eigene Kachel „Seiten-Link“ mit Auswahl der Unterseite; zusätzlich Unterseiten als Ziel in Bild- und Link-Kacheln wählbar
-  - Offen: Bedienung im Editor, Zeitsteuerung/Sichtbarkeit ganzer Seiten, SEO der Unterseiten
+- [x] **Multipage-Modus (simulierte Unterseiten)**: umgesetzt, siehe [Architektur](dev/architecture.md#unterseiten)
+- [ ] Unterseiten ausbauen: eigenes Titelbild, SEO-Angaben oder echte HTML-Dateien je Seite, mehrere Menüs
 - [ ] **Feineres Positionierungssystem**: Ablösung des festen 4-Spalten-Rasters (heute 4 → 2 → 1 Spalten, Größen small/medium/large/full)
   - Feineres Raster (z.B. 12 Spalten) oder Flexbox-basiert
   - Kacheln einzeln mittig setzen können, ohne leere Platzhalter-Kacheln links und rechts

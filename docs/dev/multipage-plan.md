@@ -1,6 +1,6 @@
 # Umsetzungsplan: Multipage-Modus
 
-> Status: geplant, nichts davon ist umgesetzt. Grundlage: `main` ab `99976fb` (Merge von PR #4).
+> Status: umgesetzt. Dieser Plan bleibt als Begründung der Entscheidungen erhalten; der aktuelle Stand steht in der [Architektur](architecture.md#unterseiten) und der [API-Referenz](api.md#seiten-actions).
 
 Info-Hub bekommt Unterseiten. Für Besucher wirkt es wie eine mehrseitige Website mit Menü, technisch bleibt es eine einzige generierte `index.html`.
 

@@ -16,6 +16,7 @@ Alles Veränderliche liegt außerhalb des Codes und wird über `backend/core/Run
 |---|---|
 | `index.html` | veröffentlichte Seite |
 | `backend/data/tiles.json` | Kacheln |
+| `backend/data/pages.json` | Unterseiten; fehlt, solange es keine gibt |
 | `backend/data/settings.json` | Seite, Theme, Rechtstexte |
 | `backend/data/auth.json` | Admin-Adressen und offene Einladungen |
 | `backend/data/login_throttle.json` | Login-Sperren (gehashte IPs/Adressen) |
@@ -37,7 +38,7 @@ AppContainer     Composition Root: erzeugt Services lazy, einmal pro Request
       │
       ▼
 API              endpoints.php prüft Auth, Methode, CSRF und verteilt an
-      │          api/actions/*ApiActions.php (Tiles, Render, Settings, Upload, Admin, Backup, System)
+      │          api/actions/*ApiActions.php (Tiles, Pages, Render, Settings, Upload, Admin, Backup, System)
       ▼
 Services         TileService, GeneratorService, SettingsService, AuthService, BackupService, ...
       │
@@ -53,7 +54,10 @@ Action-Gruppen sind dünne Wrapper: Parameter lesen, Service aufrufen, Ergebnis 
 
 | Service | Verantwortung |
 |---|---|
-| `TileService` | Tile-CRUD, Positionen |
+| `TileService` | Tile-CRUD, Positionen, Kacheln auf andere Seiten verschieben |
+| `PageService` | Unterseiten: Baum, Adressen, Löschen; löst Ziele von Seitenlinks auf |
+| `SiteLayout` | Menü, Seitenpfad und Seitenblöcke der Ausgabe; entscheidet, welche Seiten exportiert werden |
+| `VisibilitySchedule` | Zeitsteuerung für Kacheln, Abschnitte und Seiten |
 | `TileRegistry` | findet Tile-Klassen und instanziiert sie |
 | `GeneratorService` | rendert Kacheln, Abschnitte, Vorschau und `index.html` |
 | `RenderContract` | Feldnamen der Render-Payloads zwischen Server und Editor |
@@ -84,6 +88,7 @@ Alles, was Editor und Generator über einen Typ wissen, kommt aus seiner Klasse;
 | `getDefaultData()` | Startwerte neuer Kacheln; bleibt ein Pflichtfeld leer, öffnet der Editor zuerst das Formular |
 | `isFullWidth()`, `hasColorOption()` | Layout-Kachel ohne Größe/Stil; ob die Toolbar eine Farbauswahl zeigt |
 | `getWrapperClasses(array $data)` | zusätzliche CSS-Klassen am Wrapper |
+| `prepareData(array $data, PageService $pages)` | ergänzt vor dem Rendern Daten anderer Seiten, z.B. Adresse und Titel eines Linkziels; `null` = Kachel nicht veröffentlichen |
 | `getCSS()`, `getJS()`, `getInitFunction()`, `getPageMarkup()` | Styling, Verhalten und einmaliges Seiten-Markup (z.B. Lightbox) |
 
 `TileBase::getEditorDefinition()` fasst das für den Editor zusammen (`V2_CONFIG.tileTypes`, `get_tile_types`). Liegen `XyzTile.css` oder `XyzTile.js` neben der Klasse, bindet `TileBase` sie automatisch in die generierte Seite und den Editor ein.
@@ -97,6 +102,20 @@ Alles, was Editor und Generator über einen Typ wissen, kommt aus seiner Klasse;
 Weitere Dateien müssen nicht angepasst werden; `tests/integration/test_tile_definitions.php` prüft die Metadaten aller Typen.
 
 Sonderfall Abschnitt: Eine `section`-Kachel beginnt einen neuen Abschnitt mit eigenem Hintergrund und eigener Sichtbarkeit; `GeneratorService::renderCanvasSections()` gruppiert die Kacheln entsprechend. Diese Abschnitts-Logik steckt noch direkt in `GeneratorService` und `canvas.js`.
+
+## Unterseiten
+
+Für Besucher wirkt die Website mehrseitig, technisch bleibt es eine einzige `index.html`: Jede Seite ist darin ein Block, `assets/js/public/pages.js` zeigt den zur Adresse `#/slug` passenden an.
+
+- Eine Seite ist ein eigenes Objekt in `pages.json` (Titel, Menüname, `slug`, `parentId`, `position`, `inMenu`, Sichtbarkeit, Zeitsteuerung), keine Kachel.
+- Die **Startseite** steht nicht in der Datei. Sie hat die Seitenangabe `null`; als Ziel eines Links heißt sie `PageService::HOME_TARGET` (`start`).
+- Kacheln tragen optional `pageId`. Fehlt das Feld, liegt die Kachel auf der Startseite, deshalb brauchen ältere Installationen keine Migration. `position` zählt nur innerhalb einer Seite.
+- Adressen sind flach und auf der ganzen Website eindeutig. Umbenennen oder Verschieben einer Seite ändert sie nicht, geteilte Links bleiben gültig.
+- Ausgeblendete Seiten werden samt allem darunter nicht exportiert. Zeitgesteuerte Seiten werden exportiert und erst im Browser ein- oder ausgeblendet.
+- Ohne Unterseiten entfallen Menü, Seitenblöcke und `pages.js`; das Markup ist dann dasselbe wie vor dem Feature (`multipage-render` vergleicht mit einer gespeicherten Referenz).
+- Ohne JavaScript erscheinen alle Seiten untereinander.
+
+Beim Löschen einer Seite wird zuerst `tiles.json` und dann `pages.json` geschrieben. Bricht es dazwischen ab, bleibt eine leere Seite übrig, aber keine unsichtbare Kachel.
 
 ## Rendering
 
@@ -112,6 +131,7 @@ Die `index.html` ist eine einzige, eigenständige Datei; CSS und JS werden beim 
 | Quelle | Inhalt | Auch im Editor-Canvas |
 |---|---|---|
 | `assets/css/shared/` | Styles der Seite | ja, über `get_canvas_css` |
+| `assets/css/shared/site-nav.css`, `assets/js/public/pages.js` | Menü und Seitenwechsel, nur eingebettet, wenn es Unterseiten gibt | nur das CSS |
 | `backend/tiles/XyzTile.css`, `.js` | Kachel-Styles und -Verhalten | ja, über `get_canvas_css` / `get_canvas_js` |
 | `assets/js/public/contrast.js`, `legal-modal.js` | Textkontrast, Rechtstexte-Modal | ja, über `get_canvas_js` |
 | `assets/js/public/page.js`, `pull-to-refresh.js`, `scheduled-visibility.js`, `assets/css/public/` | Einbettungs-Parameter, Parallax, Einblend-Animation, Pull-to-Refresh, Zeitsteuerung | nein |
@@ -124,14 +144,19 @@ Die Dateien in `assets/js/public/` sind klassische Scripts ohne Module; sie land
 
 | Modul | Aufgabe |
 |---|---|
-| `state.js` | gemeinsamer Zustand (Tiles, Auswahl, Tile-Typen) |
+| `state.js` | gemeinsamer Zustand (Tiles, Seiten, geöffnete Seite, Auswahl, Tile-Typen); `getTiles()` liefert nur die geöffnete Seite, `getAllTiles()` alle |
 | `api-client.js` | Requests inkl. CSRF; gibt jede JSON-Antwort zurück, Aufrufer prüfen `success` |
 | `canvas.js` | Canvas, Auswahl, Toolbar, Tastenkürzel, Löschen, Veröffentlichen |
 | `insert.js` | „+“-Indikator zwischen Kacheln und Typ-Auswahl |
 | `drag-drop.js` | Sortieren per Drag & Drop |
 | `edit-modal.js` | Bearbeiten-Formular aus `fieldMeta` |
-| `tile-defaults.js`, `delete-dialog.js` | Startwerte und „hat Inhalt“-Regel, Rückfrage vor dem Löschen |
-| `context-menu.js` | Rechtsklickmenü: Sichtbarkeit, Zeitsteuerung, Duplizieren, Löschen |
+| `tile-defaults.js` | Startwerte und „hat Inhalt“-Regel |
+| `pages.js` | Seiten öffnen, anlegen, bearbeiten, löschen und umsortieren |
+| `page-panel.js`, `page-dialog.js` | Seitenbaum mit Drag & Drop, Formular einer Seite |
+| `page-tree.js` | reine Abfragen auf dem Seitenbaum (Eltern, Nachfahren, Linkziele) |
+| `move-tiles.js` | Kacheln und Abschnitte auf andere Seiten verschieben |
+| `dialog.js`, `delete-dialog.js` | gemeinsamer Dialog, Rückfragen vor dem Löschen |
+| `context-menu.js` | Rechtsklickmenü: Sichtbarkeit, Zeitsteuerung, Verschieben, Duplizieren, Löschen |
 | `settings.js`, `media-picker.js`, `toast.js` | Einstellungen, Medienauswahl, Meldungen |
 
 Die Backup-Verwaltung `backend/backup.php` ist eine eigene Seite mit `assets/css/backup.css` und `assets/js/backup.js`.
@@ -139,11 +164,11 @@ Die Backup-Verwaltung `backend/backup.php` ist eine eigene Seite mit `assets/css
 ## Veröffentlichen und Backups
 
 1. `generate` ruft `BackupService::publishCurrentState()` auf.
-2. Vorher wird ein Paket-Backup des aktuellen Stands angelegt (Kacheln, Settings, veröffentlichte Seite und die darin verwendeten Medien).
+2. Vorher wird ein Paket-Backup des aktuellen Stands angelegt (Kacheln, Unterseiten, Settings, veröffentlichte Seite und die darin verwendeten Medien).
 3. Dann schreibt `GeneratorService::generate()` die neue `index.html`.
 4. Die Session merkt sich das Backup, damit „Letzte Veröffentlichung zurücknehmen“ es wiederherstellen kann.
 
-Restore-Modi: `editor` (Kacheln, Settings, Medien), `site` (veröffentlichte Seite, Medien) oder `all`. `auth.json` bleibt in jedem Modus unberührt.
+Restore-Modi: `editor` (Kacheln, Unterseiten, Settings, Medien), `site` (veröffentlichte Seite, Medien) oder `all`. `auth.json` bleibt in jedem Modus unberührt. Enthält ein Backup Kacheln, aber keine Unterseiten, werden die aktuellen Unterseiten beim Wiederherstellen entfernt.
 
 ## Sicherheit
 
