@@ -137,6 +137,20 @@ const V2Api = (function() {
         return await post('delete_page', { id, mode });
     }
     
+    /**
+     * @param {Array<{id: string, parentId: string|null, position: number}>} pages
+     */
+    async function updatePageTree(pages) {
+        return await post('update_page_tree', { pages });
+    }
+    
+    /**
+     * @param {string|null} pageId Zielseite, null = Startseite
+     */
+    async function moveTiles(ids, pageId) {
+        return await post('move_tiles', { ids, pageId: pageId || '' });
+    }
+    
     // === Settings ===
     
     async function saveSettings(settingsData) {
@@ -186,7 +200,7 @@ const V2Api = (function() {
         get, post,
         getTiles, renderCanvasLayout,
         saveTile, deleteTile, updatePositions,
-        savePage, deletePage,
+        savePage, deletePage, updatePageTree, moveTiles,
         saveSettings,
         uploadImage, uploadDownload, uploadHeader, uploadBackground, listFiles,
         publish, quickRestoreLastPublish,

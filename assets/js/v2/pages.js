@@ -1,10 +1,10 @@
 import V2State from './state.js';
 import V2Api from './api-client.js';
-import V2ContextMenu from './context-menu.js';
 import { V2Canvas } from './canvas.js';
 import { askBeforePageDelete } from './delete-dialog.js';
 import { openPageDialog } from './page-dialog.js';
-import { HOME_LABEL, ancestorsOf, descendantsOf, getPage, isPublished, linksToPages, pageTitle } from './page-tree.js';
+import { createButton, createPagePanel } from './page-panel.js';
+import { HOME_LABEL, ancestorsOf, descendantsOf, getPage, isPublished, linksToPages, pageTitle, siblingsOf } from './page-tree.js';
 import { createDraftTile } from './tile-defaults.js';
 import { showToast } from './toast.js';
 
@@ -19,11 +19,13 @@ const V2Pages = (function() {
     'use strict';
 
     let _bar = null;
+    let _panel = null;
 
     function init() {
         _bar = document.getElementById('v2PageBar');
         if (!_bar) return;
 
+        _panel = createPagePanel(_bar.querySelector('.v2-page-tree'), (id, parentId, index) => void move(id, parentId, index));
         _bar.addEventListener('click', onBarClick);
         document.getElementById('wysiwyg-canvas').addEventListener('click', onCanvasClick);
         window.addEventListener('popstate', () => void open(pageIdFromUrl(), { updateUrl: false }));
@@ -83,11 +85,19 @@ const V2Pages = (function() {
 
         const actionButton = event.target.closest('[data-page-action]');
         if (!actionButton) return;
+        const { pageAction, pageId } = actionButton.dataset;
+        if (pageAction === 'up' || pageAction === 'down') {
+            const { parentId } = getPage(pageId);
+            const index = siblingsOf(parentId).findIndex((page) => page.id === pageId);
+            void move(pageId, parentId || null, index + (pageAction === 'up' ? -1 : 1));
+            return;
+        }
+
         closePanel();
-        if (actionButton.dataset.pageAction === 'create') {
+        if (pageAction === 'create') {
             void create();
         } else {
-            void edit(actionButton.dataset.pageId || V2State.getPageId());
+            void edit(pageId || V2State.getPageId());
         }
     }
 
@@ -213,6 +223,29 @@ const V2Pages = (function() {
         }
     }
 
+    /**
+     * Setzt eine Seite unter parentId an den Platz index und nummeriert die Geschwister neu.
+     */
+    async function move(id, parentId, index) {
+        const siblings = siblingsOf(parentId).filter((page) => page.id !== id);
+        siblings.splice(index, 0, getPage(id));
+
+        try {
+            const result = await V2Api.updatePageTree(siblings.map((page, i) => ({ id: page.id, parentId, position: (i + 1) * 10 })));
+            if (!result.success) {
+                showToast('Sortierung fehlgeschlagen: ' + (result.error || 'Unbekannt'), 'error');
+                return;
+            }
+
+            V2State.setDirty(true);
+            V2State.setPages(result.pages);
+            await V2Canvas.reloadAll(); // Menü und Pfad
+        } catch (error) {
+            console.error('[Pages] move failed:', error);
+            showToast('Sortierung fehlgeschlagen', 'error');
+        }
+    }
+
     function countLabel(count, singular, plural) {
         return `${count} ${count === 1 ? singular : plural}`;
     }
@@ -222,7 +255,7 @@ const V2Pages = (function() {
     function render() {
         const current = getPage(V2State.getPageId());
         renderPath(current);
-        renderTree();
+        _panel.render();
         _bar.querySelector('.v2-page-bar__actions [data-page-action="edit"]').hidden = !current;
         _bar.querySelector('.v2-page-bar__note').hidden = !current || isPublished(current);
     }
@@ -239,52 +272,6 @@ const V2Pages = (function() {
         title.textContent = current?.title || HOME_LABEL;
         title.setAttribute('aria-current', 'page');
         path.append(title);
-    }
-
-    function renderTree() {
-        const items = [null, ...V2State.getPages()].map((page) => {
-            const item = document.createElement('li');
-            item.className = 'v2-page-tree__item';
-            item.dataset.treePage = page?.id || '';
-            item.style.setProperty('--depth', page ? ancestorsOf(page).length : 0);
-
-            const openButton = createButton(page?.title || HOME_LABEL, 'v2-page-tree__open', { pageOpen: page?.id || '' });
-            if ((page?.id || null) === V2State.getPageId()) {
-                openButton.setAttribute('aria-current', 'page');
-            }
-            item.append(openButton);
-
-            if (page) {
-                pageNotes(page).forEach((note) => {
-                    item.append(Object.assign(document.createElement('span'), { className: 'v2-page-tree__note', textContent: note }));
-                });
-                const editButton = createButton('✏️', 'v2-page-tree__edit', { pageAction: 'edit', pageId: page.id });
-                editButton.title = 'Seite bearbeiten';
-                editButton.setAttribute('aria-label', `Seite „${page.title}“ bearbeiten`);
-                item.append(editButton);
-            }
-            return item;
-        });
-        _bar.querySelector('.v2-page-tree').replaceChildren(...items);
-    }
-
-    function pageNotes(page) {
-        if (!isPublished(page)) return ['Nicht im Export'];
-        const notes = [];
-        if (!page.inMenu) {
-            notes.push(linksToPages([page.id]).length > 0 ? 'Nicht im Menü' : 'Nicht verlinkt');
-        }
-        const scheduleLabel = V2ContextMenu.getVisibilityStatus(page).badgeLabel;
-        return scheduleLabel ? [...notes, scheduleLabel] : notes;
-    }
-
-    function createButton(label, className, data) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = className;
-        button.textContent = label;
-        Object.assign(button.dataset, data);
-        return button;
     }
 
     return {

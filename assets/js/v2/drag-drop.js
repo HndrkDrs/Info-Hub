@@ -2,6 +2,8 @@ import V2State from './state.js';
 import V2Api from './api-client.js';
 import V2Insert from './insert.js';
 import { V2Canvas } from './canvas.js';
+import { moveToPage } from './move-tiles.js';
+import { pageLinkTarget } from './page-tree.js';
 import { showToast } from './toast.js';
 
 /**
@@ -29,6 +31,9 @@ const V2DragDrop = (function() {
     
     // Aktueller Drop-Gap
     let _currentDropGap = null;
+    
+    // Seitenlink, auf dessen Mitte gerade gezogen wird
+    let _dropLinkEl = null;
     
     function init() {
         _gridEl = document.getElementById('tileGrid');
@@ -134,6 +139,27 @@ const V2DragDrop = (function() {
         }
         
         _currentDropGap = null;
+        markDropLink(null);
+    }
+    
+    /**
+     * Seitenlink unter dem Mauszeiger. Nur die Mitte zählt, am Rand wird normal einsortiert.
+     */
+    function findDropLink(e) {
+        const wrapper = closestWrapper(document.elementFromPoint(e.clientX, e.clientY));
+        const target = wrapper && wrapper !== _draggedEl ? pageLinkTarget(V2State.getTileById(wrapper.dataset.tileId)) : null;
+        if (!target || target.id === V2State.getPageId()) return null;
+        
+        const rect = wrapper.getBoundingClientRect();
+        const inMiddle = Math.abs(e.clientX - rect.left - rect.width / 2) < rect.width / 4
+            && Math.abs(e.clientY - rect.top - rect.height / 2) < rect.height / 4;
+        return inMiddle ? wrapper : null;
+    }
+    
+    function markDropLink(wrapper) {
+        _dropLinkEl?.classList.remove('v2-drop-into');
+        _dropLinkEl = wrapper;
+        _dropLinkEl?.classList.add('v2-drop-into');
     }
     
     function onDragOver(e) {
@@ -144,6 +170,13 @@ const V2DragDrop = (function() {
         
         // Auto-Scroll am Viewport-Rand
         handleAutoScroll(e.clientY);
+        
+        markDropLink(findDropLink(e));
+        if (_dropLinkEl) {
+            _currentDropGap = null;
+            V2Insert.hideIndicator();
+            return;
+        }
         
         // Drop-Zone anzeigen: nächsten Gap finden via Insert-Modul
         const result = V2Insert.findNearestGap(e.clientX, e.clientY, 80);
@@ -163,7 +196,11 @@ const V2DragDrop = (function() {
         // Stoppe alles
         stopAutoScroll();
         
-        if (_currentDropGap) {
+        if (_dropLinkEl) {
+            const target = pageLinkTarget(V2State.getTileById(_dropLinkEl.dataset.tileId));
+            markDropLink(null);
+            void moveToPage(_draggedId, target.id);
+        } else if (_currentDropGap) {
             const insertIndex = _currentDropGap.insertIndex;
             reorderToIndex(_draggedId, insertIndex);
         } else {

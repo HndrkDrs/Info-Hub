@@ -1,6 +1,9 @@
 import V2State from './state.js';
 import V2Api from './api-client.js';
 import V2, { V2Canvas } from './canvas.js';
+import { movingTileIds, moveToPage } from './move-tiles.js';
+import { ancestorsOf, HOME_LABEL, pageLinkTarget } from './page-tree.js';
+import { V2Pages } from './pages.js';
 import { showToast } from './toast.js';
 
 /**
@@ -108,6 +111,22 @@ const V2ContextMenu = (function() {
             case 'preset-month':
                 setSchedulePreset('month');
                 break;
+            case 'move-to-page':
+                renderMoveMenu();
+                showAndPosition();
+                break;
+            case 'move-target': {
+                const tileId = _currentTileId;
+                hide();
+                void moveToPage(tileId, actionButton.dataset.targetPage || null);
+                break;
+            }
+            case 'open-target': {
+                const target = pageLinkTarget(getCurrentTile());
+                hide();
+                void V2Pages.open(target.id);
+                break;
+            }
             case 'duplicate':
                 void duplicateTile();
                 break;
@@ -129,6 +148,11 @@ const V2ContextMenu = (function() {
         const visibilityAction = tile.visible === false ? '👁️ Einblenden (wieder exportieren)' : '⛔ Ausblenden (nicht exportieren)';
         const scheduleAction = status.hasSchedule ? '🕐 Zeitsteuerung bearbeiten' : '🕐 Zeitsteuerung hinzufügen';
 
+        const movedWithSection = movingTileIds(tile.id).length - 1;
+        const moveLabel = movedWithSection > 0
+            ? `Abschnitt mit ${movedWithSection} ${movedWithSection === 1 ? 'Kachel' : 'Kacheln'} verschieben nach …`
+            : 'Verschieben nach …';
+
         _menu.innerHTML = `
             <div class="v2-context-status ${status.visualClass || ''}">
                 <div class="v2-context-status-title">Sichtbarkeit</div>
@@ -138,8 +162,27 @@ const V2ContextMenu = (function() {
             <div class="v2-context-menu-list">
                 <button type="button" class="v2-context-menu-item" data-action="toggle-visibility">${visibilityAction}</button>
                 <button type="button" class="v2-context-menu-item" data-action="edit-schedule">${scheduleAction}</button>
+                ${pageLinkTarget(tile) ? '<button type="button" class="v2-context-menu-item" data-action="open-target">📄 Zielseite öffnen</button>' : ''}
+                ${V2State.getPages().length > 0 ? `<button type="button" class="v2-context-menu-item" data-action="move-to-page">↪️ ${moveLabel}</button>` : ''}
                 <button type="button" class="v2-context-menu-item" data-action="duplicate">📋 Duplizieren</button>
                 <button type="button" class="v2-context-menu-item v2-context-menu-item-danger" data-action="delete">🗑️ Löschen</button>
+            </div>
+        `;
+    }
+
+    function renderMoveMenu() {
+        const targets = [{ id: '', title: HOME_LABEL }, ...V2State.getPages()]
+            .filter((page) => (page.id || null) !== V2State.getPageId());
+
+        _menu.innerHTML = `
+            <div class="v2-context-menu-list">
+                <button type="button" class="v2-context-menu-item v2-context-menu-item-back" data-action="back">← Zurück</button>
+            </div>
+            <div class="v2-context-menu-list v2-context-menu-pages">
+                ${targets.map((page) => `
+                    <button type="button" class="v2-context-menu-item" data-action="move-target" data-target-page="${escapeHtml(page.id)}"
+                        style="padding-left: ${12 + ancestorsOf(page).length * 16}px">${escapeHtml(page.title)}</button>
+                `).join('')}
             </div>
         `;
     }
