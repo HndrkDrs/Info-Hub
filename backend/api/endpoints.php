@@ -24,6 +24,7 @@ try {
         new RenderApiActions(),
         new SettingsApiActions(),
         new AdminApiActions(),
+        new ApiKeyApiActions(),
         new UploadApiActions(),
         new BackupApiActions(),
         new SystemApiActions(),
@@ -36,7 +37,7 @@ try {
     }
     // Lesende Actions: per GET erlaubt und ohne CSRF-Token.
     // Alle anderen Actions veraendern Zustand und verlangen POST + CSRF-Token.
-    $readActions = ['get_tiles', 'get_tile', 'get_pages', 'get_settings', 'get_admins', 'get_tile_types', 'list_files', 'preview', 'render_all_tiles_html', 'render_canvas_layout', 'get_canvas_css', 'get_canvas_js', 'list_backups', 'view_backup_html', 'view_backup_asset', 'export_backup', 'check_permissions'];
+    $readActions = ['get_tiles', 'get_tile', 'get_pages', 'get_settings', 'get_admins', 'get_api_keys', 'get_tile_types', 'list_files', 'preview', 'render_all_tiles_html', 'render_canvas_layout', 'get_canvas_css', 'get_canvas_js', 'list_backups', 'view_backup_html', 'view_backup_asset', 'export_backup', 'check_permissions'];
 
     $requestedAction = $_POST['action'] ?? $_GET['action'] ?? '';
     $action = is_string($requestedAction) ? $requestedAction : '';

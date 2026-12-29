@@ -9,6 +9,7 @@ backend/data/*.json
 backend/data/*.tmp
 backend/data/*.tmp.*
 backend/data/*.bak
+backend/data/*.lock
 
 # Uploads / Media-Runtime - benutzerspezifisch
 backend/media/downloads/*

@@ -14,6 +14,10 @@ class ApiContext {
         return $this->container->authService();
     }
 
+    public function apiKeyService(): ApiKeyService {
+        return $this->container->apiKeyService();
+    }
+
     public function settingsService(): SettingsService {
         return $this->container->settingsService();
     }

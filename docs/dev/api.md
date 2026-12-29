@@ -141,11 +141,23 @@ Erstellt und versendet eine Admin-Einladung.
 
 ### POST `?action=remove_admin_email`
 
-Entfernt eine Admin-Email. Self-Delete invalidiert die Session sofort.
+Entfernt eine Admin-Email. Self-Delete invalidiert die Session sofort. API-Schlüssel dieser Person werden mit gesperrt, ihre Zahl steht in `revokedKeys`.
 
 ### POST `?action=remove_admin_invite`
 
 Entfernt eine offene Einladung.
+
+### GET `?action=get_api_keys`
+
+Liefert die API-Schlüssel unter `keys` (Name, letzte 4 Zeichen, Ersteller, zuletzt benutzt), nie den Schlüssel selbst oder seinen Hash.
+
+### POST `?action=create_api_key`
+
+Legt einen Schlüssel mit eindeutigem `name` an. Nur diese eine Antwort enthält ihn im Klartext (`token`).
+
+### POST `?action=revoke_api_key`
+
+Widerruft einen Schlüssel per `id`. Er gilt ab dem nächsten Aufruf nicht mehr.
 
 ## Upload- und Medien-Actions
 
