@@ -133,4 +133,23 @@ foreach ($cleanupBackupIds as $cleanupBackupId) {
     backupAssert(!empty($deleteSafety['success']), 'Safety backup could not be deleted');
 }
 
+// --- Unterseiten: pages.json gehoert zum Editor-Stand ---
+$pages = new PageService(new StorageService('pages.json'));
+$withoutPages = $service->createSnapshot('test');
+$pages->savePage(['title' => 'Unterseite']);
+$pagesPath = RuntimePaths::data() . '/pages.json';
+$pagesHash = backupHash($pagesPath);
+$withPages = $service->createSnapshot('test');
+
+$pages->savePage(['title' => 'Spaeter dazu']);
+$restoreWithPages = $service->restoreBackup($withPages['id'], 'editor');
+backupAssert(in_array('pages', $restoreWithPages['restored'] ?? [], true), 'Restore does not report restored pages');
+backupAssert(backupHash($pagesPath) === $pagesHash, 'Restore did not bring back pages.json');
+
+backupAssert(!empty($service->restoreBackup($withoutPages['id'], 'site')['success']), 'Site restore of a backup without pages failed');
+backupAssert(count($pages->getPages()) === 1, 'Site restore changed pages.json');
+
+backupAssert(!empty($service->restoreBackup($withoutPages['id'], 'editor')['success']), 'Editor restore of a backup without pages failed');
+backupAssert($pages->getPages() === [], 'Editor restore of a backup without pages must remove current pages');
+
 echo "ALL CHECKS PASSED\n";
