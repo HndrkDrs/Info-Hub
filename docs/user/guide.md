@@ -133,6 +133,7 @@ Es gibt ein Menü für die ganze Website. Ob es unter oder über dem Titelbild s
 - **Farben**: Hintergrund und drei Akzentfarben. Die Textfarbe auf farbigen Kacheln passt sich automatisch an.
 - **Layout**: optional schmales Layout mit eigenem Hintergrund (Farbe, Verlauf oder Bild)
 - **System-Mail** und **Admin-Benutzer**: Absender-Adresse, andere Admins einladen oder entfernen
+- **KI-Zugriff**: Schlüssel für KI-Assistenten, siehe [unten](#mit-einem-ki-assistenten-arbeiten)
 
 ### Impressum und Datenschutz
 
@@ -153,6 +154,25 @@ Im Menü **Seite** in der Kopfleiste findest du:
 
 - **Letzte Veröffentlichung zurücknehmen**: stellt den Stand vor dem letzten Veröffentlichen wieder her
 - **Backup-Verwaltung**: ältere Stände ansehen, exportieren oder wiederherstellen. Nach dem Wiederherstellen des Editor-Stands öffnet sich direkt der Editor.
+
+## Mit einem KI-Assistenten arbeiten
+
+Ein Assistent wie Claude kann Kacheln und Unterseiten für dich anlegen und ändern.
+
+### Einrichten
+
+1. **⚙️ Einstellungen**, Bereich **KI-Zugriff**: Namen eingeben, z.B. „Claude“, und **Schlüssel anlegen**.
+2. Den Schlüssel sofort kopieren. Er wird nur dieses eine Mal angezeigt.
+3. In Claude unter **Einstellungen → Connectors** einen eigenen Connector hinzufügen. Die **Adresse für den Assistenten** aus demselben Bereich eintragen, als Anmeldung **API key** wählen und den Schlüssel einfügen, gesendet als **Authorization: Bearer**.
+
+Behandle den Schlüssel wie ein Passwort: Wer ihn kennt, kann die Website bearbeiten und veröffentlichen. Lege für jeden Assistenten einen eigenen an und widerrufe ihn, wenn du ihn nicht mehr brauchst.
+
+### Was dabei passiert
+
+- Änderungen erscheinen zuerst nur im Editor und in der Vorschau. Einen offenen Editor musst du neu laden.
+- Live gehen sie erst, wenn du veröffentlichst oder den Assistenten ausdrücklich darum bittest.
+- Vor den Änderungen entsteht ein Backup. In der Backup-Verwaltung heißt es **Vor KI-Änderung** mit dem Namen des Schlüssels.
+- Einstellungen, Admins und Backups kann der Assistent nicht ändern, Dateien nicht löschen.
 
 ## Sitzung
 

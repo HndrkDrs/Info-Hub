@@ -47,6 +47,21 @@ class UploadService {
     }
     
     /**
+     * Speichert ein Bild, das nicht als Formular-Upload kam, mit denselben Prüfungen.
+     */
+    public function storeImage(string $filename, string $contents): array {
+        $tempFile = tempnam(sys_get_temp_dir(), 'infohub-upload-');
+        try {
+            $this->fileSystem->writeFile($tempFile, $contents);
+            $file = ['name' => $filename, 'tmp_name' => $tempFile, 'size' => strlen($contents), 'error' => UPLOAD_ERR_OK];
+
+            return $this->upload($file, 'images', self::ALLOWED_IMAGES, $this->maxImageSize, [$this->fileSystem, 'copyFile']);
+        } finally {
+            $this->fileSystem->deleteFileIfExists($tempFile);
+        }
+    }
+
+    /**
      * Lädt eine Download-Datei hoch
      */
     public function uploadDownload(array $file): array {
@@ -308,8 +323,10 @@ class UploadService {
     
     /**
      * Generische Upload-Methode
+     *
+     * @param callable(string, string): void|null $store legt die geprüfte Datei ab, Standard: moveUploadedFile()
      */
-    private function upload(array $file, string $type, array $allowedExts, int $maxSize): array {
+    private function upload(array $file, string $type, array $allowedExts, int $maxSize, ?callable $store = null): array {
         // 1. Validierung: Upload-Error
         if ($file['error'] !== UPLOAD_ERR_OK) {
             LogService::warning('UploadService', 'Upload error', ['error' => $file['error']]);
@@ -336,7 +353,6 @@ class UploadService {
         if ($type === 'images' || $type === 'header' || $type === 'backgrounds') {
             $finfo = finfo_open(FILEINFO_MIME_TYPE);
             $mime = finfo_file($finfo, $file['tmp_name']);
-            finfo_close($finfo);
             
             $allowedMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
             if (!in_array($mime, $allowedMimes)) {
@@ -390,7 +406,7 @@ class UploadService {
         
         // 7. Datei verschieben
         try {
-            $this->fileSystem->moveUploadedFile($file['tmp_name'], $targetPath);
+            ($store ?? [$this->fileSystem, 'moveUploadedFile'])($file['tmp_name'], $targetPath);
         } catch (RuntimeException $e) {
             LogService::error('UploadService', 'Failed to move file', ['target' => $targetPath]);
             return [

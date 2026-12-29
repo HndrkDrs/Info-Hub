@@ -47,6 +47,27 @@ Fehlerantworten haben immer dieselbe Form; `error` ist garantiert ein lesbarer T
 
 Der Editor-Client (`assets/js/v2/api-client.js`) gibt jede JSON-Antwort zurück, auch bei 4xx/5xx; Aufrufer prüfen `success` und zeigen `error` an.
 
+## MCP-Endpunkt
+
+KI-Assistenten nutzen nicht diese Actions, sondern `backend/mcp.php` mit einem API-Schlüssel:
+
+```bash
+claude mcp add --transport http info-hub https://deine-domain.de/backend/mcp.php \
+  --header "Authorization: Bearer ih_..."
+```
+
+Kommt der Header beim Server nicht an, geht ersatzweise `X-API-Key: ih_...`.
+
+| Werkzeug | Wirkung |
+|---|---|
+| `get_settings`, `list_pages`, `list_tiles`, `get_tile_types`, `list_media` | nur lesen |
+| `save_tile`, `move_tiles`, `update_positions`, `delete_tile` | Kacheln bearbeiten |
+| `save_page`, `delete_page` | Unterseiten bearbeiten |
+| `upload_image` | Bild als Base64 speichern |
+| `publish` | aktuellen Editor-Stand live schalten |
+
+Parameter und erlaubte Werte liefert der Server selbst über `tools/list` und `get_tile_types`. Aufbau und Regeln: [Architektur](architecture.md#mcp-schnittstelle).
+
 ## Tile- und Editor-Actions
 
 ### GET `?action=get_tiles`

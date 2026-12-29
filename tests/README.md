@@ -48,6 +48,7 @@ Aktuelle Suite-Tags:
 - `upload`: Upload-Validierung sowie Media-List/Delete-Vertraege
 - `settings`: SettingsService- und Settings-Endpoint-Vertraege
 - `crud`: Tile-CRUD-Endpunkte gegen TileService
+- `mcp`: API-Schluessel und MCP-Schnittstelle fuer KI-Assistenten
 - `pages`: Unterseiten von Datenmodell und API bis Website und Editor
 - `service`: Service-zentrierte Vertraege ohne UI/Browser
 - `manual`: nicht automatisierte, aber zentral registrierte Browser-/E2E-Checks

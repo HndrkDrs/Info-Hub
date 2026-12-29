@@ -2909,6 +2909,10 @@ dialog.v2-modal::backdrop {
     overflow-wrap: anywhere;
 }
 
+#v2ApiKeys > .v2-label {
+    margin-top: 16px;
+}
+
 .v2-api-key-new:not(:empty) {
     margin-bottom: 12px;
     padding: 12px;

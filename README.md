@@ -18,6 +18,7 @@ Info-Hub erzeugt aus Kacheln eine statische `index.html`. Bearbeitet wird in ein
 - **Sichtbarkeit**: Kacheln manuell ausblenden oder per `showFrom`/`showUntil` zeitgesteuert anzeigen
 - **Design**: Hintergrund- und 3 Akzentfarben, Stil `flat` oder `card`, 5 Farbschemata, automatischer Textkontrast, optional schmales Layout mit eigenem Hintergrund
 - **Rechtliches**: `/impressum` und `/datenschutz` als Link oder eigener Text im Modal
+- **KI-Zugriff**: Assistenten wie Claude bearbeiten Kacheln und Seiten über die MCP-Schnittstelle, mit eigenem Schlüssel und Backup vor den Änderungen
 - **Einbettbar**: per URL-Parameter ohne Header/Footer oder mit transparentem Hintergrund
 
 ## Kachel-Typen
