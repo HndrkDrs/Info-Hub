@@ -110,6 +110,12 @@
                     throw new Error(result.error || 'Aktion fehlgeschlagen');
                 }
 
+                // Der Editor-Stand wurde ersetzt: direkt dort weiterarbeiten, die Meldung zeigt der Editor.
+                if (action === 'restore' && (restoreMode === 'editor' || restoreMode === 'all')) {
+                    window.location.assign('v2/editor.php?restored=' + restoreMode);
+                    return;
+                }
+
                 if (action === 'restore') {
                     const safetyInfo = result.safetyBackupId ? ' Sicherheitskopie: ' + result.safetyBackupId + '.' : '';
                     const modeLabel = result.modeLabel || restoreMeta.label;

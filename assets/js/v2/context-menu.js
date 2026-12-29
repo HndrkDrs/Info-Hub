@@ -286,7 +286,15 @@ const V2ContextMenu = (function() {
         }
 
         if (!showUntil) return;
-        input.value = showUntil.toISOString().substring(0, 16);
+        input.value = toLocalInputValue(showUntil);
+    }
+
+    /**
+     * Wert für datetime-local: Ortszeit. toISOString() würde UTC liefern.
+     */
+    function toLocalInputValue(date) {
+        const pad = (number) => String(number).padStart(2, '0');
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
     }
 
     async function persistTile(updatedTile, successMessage) {

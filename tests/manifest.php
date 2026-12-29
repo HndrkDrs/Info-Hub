@@ -30,6 +30,13 @@ return [
         'suites' => ['integration', 'backup', 'service'],
     ],
     [
+        'id' => 'timezone',
+        'path' => __DIR__ . '/integration/test_timezone.php',
+        'label' => 'Timezone bootstrap',
+        'description' => 'Prueft die Zeitzone aus bootstrap.php bei einem Server auf UTC, inkl. TIMEZONE-Konstante.',
+        'suites' => ['integration', 'service'],
+    ],
+    [
         'id' => 'narrow-layout',
         'path' => __DIR__ . '/integration/test_narrow.php',
         'label' => 'Narrow layout generation',

@@ -849,6 +849,8 @@ const V2 = (function() {
         
         // Session-Timer starten
         initSessionTimer();
+
+        showRestoreNotice();
         
         // Unsaved-changes guard
         window.addEventListener('beforeunload', function(e) {
@@ -863,6 +865,24 @@ const V2 = (function() {
         }
     }
     
+    /**
+     * Bestätigt eine Wiederherstellung aus der Backup-Verwaltung (editor.php?restored=editor|all)
+     * und entfernt den Parameter, damit die Meldung beim Neuladen nicht wiederkommt.
+     */
+    function showRestoreNotice() {
+        const url = new URL(window.location.href);
+        const messages = {
+            editor: 'Sicherung im Editor übernommen. Die Website ist unverändert.',
+            all: 'Editor und Website wiederhergestellt.'
+        };
+        const message = messages[url.searchParams.get('restored')];
+        if (!message) return;
+
+        url.searchParams.delete('restored');
+        window.history.replaceState(window.history.state, '', url);
+        toast(message, 'success');
+    }
+
     // === Tile Actions ===
     
     /**
