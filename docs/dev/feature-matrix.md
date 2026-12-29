@@ -26,6 +26,8 @@ Legende: **Ja** vorhanden, **Teilweise** mit Lücken, **Nein** fehlt.
 | Ausgabe | Eigene HTML-Datei, Titelbild oder SEO-Angaben je Unterseite | Nein | alles liegt in einer `index.html` |
 | Ausgabe | Impressum/Datenschutz als Link oder Modal, `/impressum`, `/datenschutz` | Ja | `legal`-Settings |
 | Ausgabe | Einbetten per `?embedded=true`, `?style=clean,minimalbox` | Ja | `GeneratorService` |
+| KI | MCP-Schnittstelle: Kacheln und Unterseiten bearbeiten, Bilder hochladen, veröffentlichen | Ja | `backend/mcp.php`, `McpTools` |
+| KI | API-Schlüssel anlegen und widerrufen | Ja | `ApiKeyService`, Settings-Dialog |
 
 ## Editor
 

@@ -117,6 +117,12 @@ Die Backup-Verwaltung im Editor sichert Inhalte und Medien, aber bewusst keine Z
 tar -czf backup_$(date +%Y%m%d).tar.gz backend/config.php backend/data/ backend/media/
 ```
 
+### KI-Zugriff nach einem Update
+
+`backend/mcp.php` braucht die mitgelieferte `backend/.htaccess`. Wer eine eigene Fassung behält, muss daraus zwei Dinge übernehmen: die Freigabe von `mcp.php` (sonst Fehler 403) und die Regel für den `Authorization`-Header (sonst auf vielen Hostern Fehler 401 trotz richtigem Schlüssel). Der Assistent erreicht die Website nur über HTTPS auf Port 443. Ein Verzeichnisschutz mit Benutzername und Passwort vor `backend/` verträgt sich nicht mit dem Schlüssel im selben Header.
+
+Wer keinen Schlüssel anlegt, hat keinen offenen Zugang. Zum Abschalten alle Schlüssel widerrufen.
+
 ### Rollback auf eine Version ohne Unterseiten
 
 Ältere Versionen kennen `pages.json` und die Seitenangabe der Kacheln nicht. Sie zeigen alle Kacheln untereinander auf einer einzigen Seite, und Seitenlink-Kacheln fehlen. Deshalb **vor** dem Zurückgehen in der Backup-Verwaltung einen Editor-Stand aus der Zeit vor den Unterseiten wiederherstellen. Installationen ohne Unterseiten sind nicht betroffen.

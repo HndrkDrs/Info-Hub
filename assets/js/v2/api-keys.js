@@ -7,6 +7,9 @@ import { showToast } from './toast.js';
  * Der Schlüssel selbst kommt nur in der Antwort auf das Anlegen und bleibt sichtbar, bis der Dialog schließt.
  */
 
+/** Adresse des MCP-Endpunkts dieser Installation, backend/mcp.php */
+const ENDPOINT = new URL('../mcp.php', window.location.href).href.split('?')[0];
+
 /**
  * @param {HTMLElement} container
  */
@@ -19,7 +22,14 @@ export async function mountApiKeys(container) {
                    placeholder="Name, z.B. Claude" aria-label="Name des neuen Schlüssels" aria-describedby="v2ApiKeyError" style="flex:1">
             <button type="button" class="v2-btn v2-btn-secondary v2-btn-small" data-api-key-action="create">➕ Schlüssel anlegen</button>
         </div>
-        <p class="v2-dialog-error" id="v2ApiKeyError" role="alert"></p>`;
+        <p class="v2-dialog-error" id="v2ApiKeyError" role="alert"></p>
+        <label class="v2-label" for="v2McpEndpoint">Adresse für den Assistenten</label>
+        <div class="v2-admin-invite">
+            <input type="text" class="v2-input" id="v2McpEndpoint" readonly style="flex:1">
+            <button type="button" class="v2-btn v2-btn-secondary v2-btn-small" data-api-key-action="copy" data-copy="v2McpEndpoint">Kopieren</button>
+        </div>
+        <small class="v2-hint">In Claude: Einstellungen → Connectors → eigenen Connector hinzufügen. Diese Adresse eintragen, als Anmeldung „API key“ wählen, den Schlüssel einfügen und als „Authorization: Bearer“ senden.</small>`;
+    container.querySelector('#v2McpEndpoint').value = ENDPOINT;
 
     const list = container.querySelector('.v2-api-keys');
     const nameInput = container.querySelector('#v2ApiKeyName');
@@ -50,7 +60,7 @@ export async function mountApiKeys(container) {
         const button = event.target.closest('[data-api-key-action]');
         if (!button) return;
         if (button.dataset.apiKeyAction === 'create') void create();
-        if (button.dataset.apiKeyAction === 'copy') void copy(container.querySelector('#v2ApiKeyToken'));
+        if (button.dataset.apiKeyAction === 'copy') void copy(container.querySelector('#' + button.dataset.copy));
         if (button.dataset.apiKeyAction === 'revoke') void revoke(button.dataset.id, button.dataset.name);
     };
     nameInput.addEventListener('keydown', (event) => {
@@ -112,7 +122,7 @@ function renderNewKey(container, { key, token }) {
         <label class="v2-label" for="v2ApiKeyToken"></label>
         <div class="v2-admin-invite">
             <input type="text" class="v2-input" id="v2ApiKeyToken" readonly style="flex:1">
-            <button type="button" class="v2-btn v2-btn-primary v2-btn-small" data-api-key-action="copy">Kopieren</button>
+            <button type="button" class="v2-btn v2-btn-primary v2-btn-small" data-api-key-action="copy" data-copy="v2ApiKeyToken">Kopieren</button>
         </div>
         <small class="v2-hint">Jetzt kopieren: Aus Sicherheitsgründen wird der Schlüssel nur dieses eine Mal angezeigt. Wer ihn kennt, kann die Website bearbeiten und veröffentlichen.</small>`;
     container.querySelector('label').textContent = `Schlüssel „${key.name}“`;
@@ -126,7 +136,7 @@ function renderNewKey(container, { key, token }) {
 async function copy(input) {
     try {
         await navigator.clipboard.writeText(input.value);
-        showToast('Schlüssel kopiert', 'success');
+        showToast('Kopiert', 'success');
     } catch {
         // Ohne HTTPS gibt es keine Zwischenablage-API
         input.focus();

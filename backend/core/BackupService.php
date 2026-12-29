@@ -554,7 +554,7 @@ class BackupService {
             'createdAt' => $manifest['createdAt'] ?? date('c', $createdTs),
             'createdTs' => $createdTs,
             'reason' => $manifest['reason'] ?? 'manual',
-            'reasonLabel' => $this->mapReasonLabel($manifest['reason'] ?? 'manual'),
+            'reasonLabel' => $this->mapReasonLabel($manifest['reason'] ?? 'manual', $manifest['context'] ?? []),
             'siteTitle' => $manifest['siteTitle'] ?? '',
             'previewAvailable' => is_string($htmlPath) && $this->fileSystem->exists($htmlPath),
             'counts' => [
@@ -735,10 +735,11 @@ class BackupService {
         ];
     }
 
-    private function mapReasonLabel(string $reason): string {
+    private function mapReasonLabel(string $reason, array $context = []): string {
         return match ($reason) {
             'publish' => 'Vor Veröffentlichung',
             'pre-restore' => 'Sicherungsnetz vor Restore',
+            'mcp' => 'Vor KI-Änderung' . (isset($context['key']) ? " ({$context['key']})" : ''),
             'manual' => 'Manuell',
             'legacy' => 'Legacy-Archiv',
             'test' => 'Smoke-Test',

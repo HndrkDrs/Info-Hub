@@ -59,7 +59,12 @@ try {
         LogService::warning('API', 'CSRF token mismatch', ['action' => $action]);
         $responder->json(['success' => false, 'error' => 'Ungültiges CSRF-Token'], 403);
     } else {
-        $actionHandlers[$action]();
+        if ($isReadAction) {
+            $actionHandlers[$action]();
+        } else {
+            // Dieselbe Sperre wie McpTools: Editor und KI-Assistent duerfen gleichzeitig arbeiten.
+            FileLock::run('content', $actionHandlers[$action]);
+        }
     }
 
 } catch (InvalidArgumentException $e) {

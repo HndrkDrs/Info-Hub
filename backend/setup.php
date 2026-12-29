@@ -202,6 +202,11 @@ Options -Indexes
 # Auf IONOS ist mod_rewrite normalerweise verfügbar; problematisch war vor allem DirectoryMatch.
 <IfModule mod_rewrite.c>
     RewriteEngine On
+
+    # Unter CGI/FastCGI (viele Shared Hoster) reicht Apache den Authorization-Header sonst nicht an PHP weiter.
+    # mcp.php braucht ihn für den API-Schlüssel.
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
     
     # Sensible Backend-Verzeichnisse nie direkt ausliefern
     RewriteRule "^(?:data|logs|archive|core|tiles|templates)(?:/|$)" - [F,L]
@@ -210,9 +215,11 @@ Options -Indexes
     # - login.php
     # - setup.php
     # - editor.php
+    # - backup.php
     # - v2/editor.php
     # - api/endpoints.php
-    RewriteRule "^(?:login\.php|setup\.php|editor\.php|v2/editor\.php|api/endpoints\.php)$" - [L]
+    # - mcp.php
+    RewriteRule "^(?:login\.php|setup\.php|editor\.php|backup\.php|v2/editor\.php|api/endpoints\.php|mcp\.php)$" - [L]
     
     # Alle anderen vorhandenen PHP-Dateien im Backend direkt blockieren
     RewriteCond %{REQUEST_FILENAME} -f
@@ -220,8 +227,8 @@ Options -Indexes
 </IfModule>
 
 # Absicht:
-# - login.php / setup.php / editor.php / v2/editor.php bleiben erreichbar
-# - api/endpoints.php bleibt erreichbar
+# - login.php / setup.php / editor.php / backup.php / v2/editor.php bleiben erreichbar
+# - api/endpoints.php und mcp.php bleiben erreichbar
 # - interne Services, Tiles, Templates und Daten bleiben von außen blockiert
 HTACCESS;
                 file_put_contents($htaccessFile, $htaccess);

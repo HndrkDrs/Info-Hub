@@ -20,6 +20,7 @@ Alles Veränderliche liegt außerhalb des Codes und wird über `backend/core/Run
 | `backend/data/settings.json` | Seite, Theme, Rechtstexte |
 | `backend/data/auth.json` | Admin-Adressen und offene Einladungen |
 | `backend/data/api_keys.json` | API-Schlüssel (nur als Hash) |
+| `backend/data/mcp_series.json` | letzte Änderung per KI, entscheidet über ein neues Backup |
 | `backend/data/login_throttle.json` | Login-Sperren (gehashte IPs/Adressen) |
 | `backend/media/` | Uploads (`images`, `downloads`, `header`, `backgrounds`) |
 | `backend/archive/` | Backups |
@@ -32,7 +33,7 @@ Tests setzen `INFOHUB_RUNTIME_ROOT`, um alle Pfade in eine Sandbox umzulenken. D
 ## Schichten
 
 ```text
-Entry-Points     login.php, setup.php, backup.php, v2/editor.php, api/endpoints.php
+Entry-Points     login.php, setup.php, backup.php, v2/editor.php, api/endpoints.php, mcp.php
       │          laden bootstrap.php (Config, Autoloader, Session)
       ▼
 AppContainer     Composition Root: erzeugt Services lazy, einmal pro Request
@@ -174,11 +175,32 @@ Die Backup-Verwaltung `backend/backup.php` ist eine eigene Seite mit `assets/css
 
 Restore-Modi: `editor` (Kacheln, Unterseiten, Settings, Medien), `site` (veröffentlichte Seite, Medien) oder `all`. `auth.json` bleibt in jedem Modus unberührt. Enthält ein Backup Kacheln, aber keine Unterseiten, werden die aktuellen Unterseiten beim Wiederherstellen entfernt.
 
+## MCP-Schnittstelle
+
+`backend/mcp.php` ist ein [MCP](https://modelcontextprotocol.io)-Server, über den KI-Assistenten Inhalte bearbeiten. Anmeldung per API-Schlüssel, ohne Session.
+
+| Klasse | Aufgabe |
+|---|---|
+| `McpServer` | Protokoll: Zugang, HTTP-Regeln, JSON-RPC, Versionen. Antwortet immer mit einem JSON-Objekt, nie als Stream |
+| `McpTools` | Werkzeuge: Beschreibung, Eingabeprüfung, Aufruf der Services, Backup, Log |
+| `TileDataSchema` | leitet JSON Schemas aus `TileBase::getFieldMeta()` ab; neue Kachel-Typen erscheinen ohne weitere Pflege |
+| `JsonSchema` | prüft Eingaben gegen diese Schemas |
+
+- **Versionen:** Der Server bedient die Versionen mit Handshake (`2025-06-18`, `2025-11-25`) und die zustandslose ab `2026-07-28` an derselben Adresse. Beim Anheben einer Version hilft `mcp-server`, dessen Erwartungen aus der Spezifikation stammen.
+- **Strenge Eingaben:** Ein Wert vom falschen Typ, z.B. eine Liste als Titel, würde sonst erst beim Veröffentlichen auffallen und dort die ganze Website blockieren.
+- **Backup:** Vor der ersten Änderung einer Serie entsteht ein Backup, außerdem vor jedem Löschen. Eine Serie endet nach 30 Minuten Pause oder sobald jemand anderes etwas ändert. Ein Backup je Einzeländerung würde bei jeder Kachel alle Medien kopieren.
+- **Veröffentlichen** ist ein eigenes Werkzeug. Alles andere ändert nur den Editor-Stand.
+- **Gleichzeitigkeit:** Schreibende Werkzeuge und schreibende API-Actions laufen unter derselben Sperre (`FileLock`, `content`).
+- **Nicht angeboten:** Admins, Schlüssel, Einstellungen ändern, Dateien löschen, Backups wiederherstellen.
+
+Neues Werkzeug: Eintrag in `McpTools::describeTools()` ergänzen und in `test_mcp_tools.php` abdecken.
+
 ## Sicherheit
 
 - Login per Email-Code, kein Passwort. Codes sind 15 Minuten gültig; nach 3 Fehlversuchen wird die IP für 10 Minuten gesperrt, höchstens 5 Code-Mails je Adresse in 15 Minuten.
 - Session-Cookie `HttpOnly`, `SameSite` (Standard `Lax`), `Secure` unter HTTPS, Strict Mode; Session-ID wird nach dem Login erneuert.
 - Schreibende API-Actions verlangen POST und ein CSRF-Token.
+- `mcp.php` verlangt einen API-Schlüssel im Header und außer auf localhost HTTPS. Gespeichert wird nur der Hash; wird ein Admin entfernt, sind auch dessen Schlüssel gesperrt.
 - Uploads werden nach Endung und MIME-Typ geprüft.
 - `.htaccess`-Dateien sperren `backend/data/`, `backend/logs/`, JSON-Dateien und interne PHP-Verzeichnisse.
 - `SecurityHelper` warnt im Login und Editor bei aktivem `DEBUG_MODE`, fehlendem HTTPS oder sichtbaren PHP-Fehlern.

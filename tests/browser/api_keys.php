@@ -18,6 +18,8 @@ await until(() => rows().length === 1, 'Schlüssel angelegt');
 const token = $('#v2ApiKeyToken').value;
 check('Neuer Schlüssel wird einmal angezeigt', /^ih_[\w-]{43}$/.test(token), true);
 check('Name erscheint als Text, Eingabe ist geleert', [rows(), name().value], [['Claude <b>'], '']);
+check('Adresse des Endpunkts', $('#v2McpEndpoint').value, win().location.origin + '/backend/mcp.php');
+check('Endpunkt antwortet mit dem neuen Schlüssel', (await win().fetch($('#v2McpEndpoint').value, { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: '{"jsonrpc":"2.0","id":1,"method":"ping"}' })).status, 200);
 check('Schlüssel ist gespeichert', (await serverKeys()).map((key) => key.hint), [token.slice(-4)]);
 
 name().value = 'claude <B>';

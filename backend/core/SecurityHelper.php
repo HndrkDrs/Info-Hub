@@ -24,27 +24,29 @@ class SecurityHelper {
     /**
      * Prüft ob HTTPS aktiv ist
      */
-    public static function isHttps(): bool {
+    public static function isHttps(?array $server = null): bool {
+        $server ??= $_SERVER;
+
         // Standard HTTPS Check
-        if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        if (!empty($server['HTTPS']) && $server['HTTPS'] !== 'off') {
             return true;
         }
         
         // Proxy/Load Balancer Check
-        if (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') {
+        if (!empty($server['HTTP_X_FORWARDED_PROTO']) && $server['HTTP_X_FORWARDED_PROTO'] === 'https') {
             return true;
         }
         
         // CloudFlare Check
-        if (!empty($_SERVER['HTTP_CF_VISITOR'])) {
-            $visitor = json_decode($_SERVER['HTTP_CF_VISITOR'], true);
+        if (!empty($server['HTTP_CF_VISITOR'])) {
+            $visitor = json_decode($server['HTTP_CF_VISITOR'], true);
             if (isset($visitor['scheme']) && $visitor['scheme'] === 'https') {
                 return true;
             }
         }
         
         // Port Check
-        if (!empty($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443) {
+        if (!empty($server['SERVER_PORT']) && $server['SERVER_PORT'] == 443) {
             return true;
         }
         
@@ -54,8 +56,9 @@ class SecurityHelper {
     /**
      * Prüft ob Localhost (Development)
      */
-    public static function isLocalhost(): bool {
-        $host = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? '';
+    public static function isLocalhost(?array $server = null): bool {
+        $server ??= $_SERVER;
+        $host = $server['HTTP_HOST'] ?? $server['SERVER_NAME'] ?? '';
         return in_array($host, ['localhost', '127.0.0.1', '::1']) 
             || strpos($host, 'localhost:') === 0
             || strpos($host, '127.0.0.1:') === 0;

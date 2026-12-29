@@ -177,6 +177,27 @@ return [
         'suites' => ['editor', 'browser', 'admin', 'mcp', 'integration'],
     ],
     [
+        'id' => 'mcp-server',
+        'path' => __DIR__ . '/integration/test_mcp_server.php',
+        'label' => 'MCP protocol',
+        'description' => 'Prueft Zugang, Transport und beide Protokoll-Generationen des MCP-Servers.',
+        'suites' => ['contracts', 'api', 'auth', 'mcp', 'integration'],
+    ],
+    [
+        'id' => 'mcp-tools',
+        'path' => __DIR__ . '/integration/test_mcp_tools.php',
+        'label' => 'MCP tools',
+        'description' => 'Prueft die MCP-Werkzeuge: Wirkung, Eingabepruefung, Backup vor Aenderungen, getrenntes Veroeffentlichen.',
+        'suites' => ['contracts', 'api', 'crud', 'backup', 'pages', 'mcp', 'integration'],
+    ],
+    [
+        'id' => 'mcp-http',
+        'path' => __DIR__ . '/integration/test_mcp_http.php',
+        'label' => 'MCP endpoint over HTTP',
+        'description' => 'Spricht backend/mcp.php ueber echte HTTP-Requests an, auch gleichzeitig, und prueft die .htaccess-Regeln.',
+        'suites' => ['api', 'mcp', 'integration'],
+    ],
+    [
         'id' => 'system-endpoints',
         'path' => __DIR__ . '/integration/test_system_endpoints.php',
         'label' => 'System endpoints contract',
@@ -283,6 +304,14 @@ return [
         'label' => 'Manual preview publish restore flow',
         'description' => 'Manueller Browser-Flow fuer Vorschau, Veroeffentlichung und Quick-Restore.',
         'suites' => ['e2e', 'manual', 'render', 'backup', 'editor'],
+    ],
+    [
+        'id' => 'e2e-mcp-flow',
+        'type' => 'manual',
+        'path' => __DIR__ . '/e2e/mcp-flow.md',
+        'label' => 'Manual MCP flow',
+        'description' => 'Manueller Ablauf mit Claude als Connector: verbinden, lesen, aendern, veroeffentlichen, widerrufen.',
+        'suites' => ['e2e', 'manual', 'mcp', 'backup'],
     ],
     [
         'id' => 'e2e-multipage-flow',
