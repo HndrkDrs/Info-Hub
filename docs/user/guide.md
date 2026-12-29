@@ -171,6 +171,7 @@ Behandle den Schlüssel wie ein Passwort: Wer ihn kennt, kann die Website bearbe
 
 - Änderungen erscheinen zuerst nur im Editor und in der Vorschau. Einen offenen Editor musst du neu laden.
 - Live gehen sie erst, wenn du veröffentlichst oder den Assistenten ausdrücklich darum bittest.
+- Der Assistent kann sich die Vorschau jeder Seite ansehen, am Computer und auf dem Handy. Ist das auf eurem Server nicht [eingerichtet](../dev/deployment.md#vorschau-bilder-für-ki-assistenten), gibt er dir stattdessen einen Link. Der gilt 15 Minuten und funktioniert ohne Login, also nicht öffentlich teilen.
 - Vor den Änderungen entsteht ein Backup. In der Backup-Verwaltung heißt es **Vor KI-Änderung** mit dem Namen des Schlüssels.
 - Einstellungen, Admins und Backups kann der Assistent nicht ändern, Dateien nicht löschen.
 

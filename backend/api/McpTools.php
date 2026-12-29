@@ -13,12 +13,16 @@ final class McpTools {
     public const INSTRUCTIONS = <<<'TEXT'
         Bearbeitet eine Info-Hub-Website. Sie besteht aus Kacheln, die auf der Startseite oder auf Unterseiten liegen.
         Lies zuerst mit list_pages und list_tiles, was es gibt. save_tile und save_page ändern nur die Felder, die du angibst.
+        Sieh dir das Ergebnis mit preview_page an, bei neuen Seiten auch auf dem Handy.
         Änderungen sind zunächst nur im Editor und in der Vorschau sichtbar. publish schaltet den gesamten aktuellen Stand live, auch Änderungen anderer Personen: Rufe es nur auf, wenn die Person es ausdrücklich möchte.
         Ein offener Editor zeigt deine Änderungen erst nach dem Neuladen.
         TEXT;
 
     /** So lange gelten Aenderungen als zusammengehoerige Serie mit einem gemeinsamen Backup davor. */
     private const SERIES_SECONDS = 1800;
+
+    /** Eintrag im Ergebnis eines Werkzeugs, der als Bild statt als Text in die Antwort geht */
+    private const IMAGES = '@images';
 
     private const SIZES = ['small', 'medium', 'large', 'full'];
     private const STYLES = ['card', 'flat'];
@@ -52,7 +56,7 @@ final class McpTools {
                 'annotations' => [
                     'readOnlyHint' => $tool['kind'] === 'read',
                     'destructiveHint' => $tool['kind'] === 'destructive',
-                    'openWorldHint' => $name === 'publish',
+                    'openWorldHint' => in_array($name, ['publish', 'preview_page'], true),
                 ],
             ];
         }
@@ -62,7 +66,7 @@ final class McpTools {
 
     /**
      * @param array<string, mixed> $key Schluessel, mit dem der Aufruf angemeldet ist
-     * @return array{0: bool, 1: string} [ist Fehler, Text der Antwort]
+     * @return array{0: bool, 1: array<int, array<string, string>>} [ist Fehler, Inhalte der Antwort]
      */
     public function call(string $name, mixed $arguments, array $key): array {
         $tool = $this->tools()[$name];
@@ -77,17 +81,24 @@ final class McpTools {
             // Eine KI ruft Werkzeuge gern gleichzeitig auf, und im Editor kann jemand mitarbeiten.
             $result = $tool['kind'] === 'read' ? $run() : FileLock::run('content', $run);
         } catch (InvalidArgumentException $e) {
-            return [true, $e->getMessage()];
+            return [true, [$this->text($e->getMessage())]];
         } catch (Throwable $e) {
             LogService::error('MCP', get_class($e), ['tool' => $name, 'message' => $e->getMessage(), 'file' => $e->getFile(), 'line' => $e->getLine()]);
-            return [true, 'Interner Fehler, Details stehen im Log der Website'];
+            return [true, [$this->text('Interner Fehler, Details stehen im Log der Website')]];
         }
 
         if ($tool['kind'] !== 'read') {
             LogService::info('MCP', 'Tool called', ['key' => $key['name'], 'keyId' => $key['id'], 'tool' => $name, 'result' => array_filter($result, 'is_scalar')]);
         }
 
-        return [false, json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)];
+        $images = $result[self::IMAGES] ?? [];
+        unset($result[self::IMAGES]);
+
+        return [false, [$this->text(json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)), ...$images]];
+    }
+
+    private function text(string $text): array {
+        return ['type' => 'text', 'text' => $text];
     }
 
     // ===== Beschreibungen =====
@@ -155,6 +166,19 @@ final class McpTools {
                     'bytes' => $file['size'],
                     'modified' => date('c', $file['modified']),
                 ], $this->container->uploadService()->listFiles($input['type'] ?? 'images'))],
+            ],
+            'preview_page' => [
+                'title' => 'Vorschau ansehen',
+                'description' => 'Zeigt eine Seite als Bild, so wie sie nach dem Veröffentlichen aussähe. Für mehrere Seiten nacheinander aufrufen. '
+                    . 'Unter dem Bild steht, der wievielte Ausschnitt der Seite es ist. '
+                    . 'Die Adresse in der Antwort öffnet dieselbe Vorschau 15 Minuten lang ohne Login, auch für die Person.',
+                'kind' => 'read',
+                'input' => $object([
+                    'page' => $string('Seiten-ID aus list_pages, Standard: "start"'),
+                    'device' => $enum(array_keys(PreviewService::VIEWS), 'Ansicht am Computer (Standard) oder auf dem Handy'),
+                    'part' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Ausschnitt langer Seiten, von oben gezählt. Standard: 1'],
+                ]),
+                'run' => fn(array $input, array $key): array => $this->previewPage($input, $key),
             ],
             'save_tile' => [
                 'title' => 'Kachel anlegen oder ändern',
@@ -244,8 +268,7 @@ final class McpTools {
         // Mail-Adresse geht die KI nichts an, die Bild-Vorschau ist nur langes Base64
         unset($settings['system'], $settings['site']['headerImagePlaceholder']);
 
-        $scheme = SecurityHelper::isHttps() ? 'https' : 'http';
-        $root = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . preg_replace('#/backend/[^/]*$#', '', $_SERVER['SCRIPT_NAME'] ?? '');
+        $root = $this->siteRoot();
 
         return $settings + ['links' => ['website' => "$root/", 'editor' => "$root/backend/v2/editor.php"]];
     }
@@ -271,6 +294,52 @@ final class McpTools {
         }
 
         return $described;
+    }
+
+    private function previewPage(array $input, array $key): array {
+        $pageId = $this->pageId($input['page'] ?? PageService::HOME_TARGET);
+        $page = $pageId === null ? null : $this->container->pageService()->getPage($pageId);
+        $this->assertPageIsShown($page);
+
+        $token = $this->container->previewService()->createToken($key['id']);
+        $base = $this->siteRoot() . '/backend/preview.php?token=' . rawurlencode($token);
+        $result = [
+            'page' => $page['title'] ?? SiteLayout::HOME_LABEL,
+            'url' => $base . SiteLayout::href($page),
+            'validUntil' => date('c', time() + PreviewService::LIFETIME),
+        ];
+
+        $screenshots = $this->container->screenshotService();
+        if (!$screenshots->isConfigured()) {
+            return $result + ['note' => 'Kein Bild: Auf diesem Server ist keine Bildaufnahme eingerichtet. '
+                . 'Öffne die Adresse in einem Browser, falls du einen hast, sonst gib sie der Person. '
+                . 'Einrichten lässt sie sich in backend/config.php mit SCREENSHOT_BROWSER oder CLOUDFLARE_ACCOUNT_ID und CLOUDFLARE_API_TOKEN.'];
+        }
+
+        $device = $input['device'] ?? 'desktop';
+        $view = PreviewService::VIEWS[$device];
+        $frame = $base . '&' . http_build_query(['view' => $device, 'page' => $page['slug'] ?? '', 'part' => $input['part'] ?? 1]);
+        $image = $screenshots->capture($frame, $view['width'], $view['height'] + PreviewService::CAPTION_HEIGHT, $view['scale']);
+        if (!$image['success']) {
+            throw new InvalidArgumentException("{$image['error']}\nDie Vorschau lässt sich trotzdem im Browser öffnen: {$result['url']}");
+        }
+
+        return $result + [self::IMAGES => [['type' => 'image', 'data' => base64_encode($image['data']), 'mimeType' => $image['mimeType']]]];
+    }
+
+    /**
+     * Die Vorschau zeigt nur, was veroeffentlicht wuerde. Bei einer fehlenden Seite erschiene sonst die Startseite.
+     */
+    private function assertPageIsShown(?array $page): void {
+        $pages = array_column($this->container->pageService()->getPages(), null, 'id');
+        for ($current = $page; $current !== null; $current = $pages[$current['parentId'] ?? ''] ?? null) {
+            if (($current['visible'] ?? true) === false) {
+                throw new InvalidArgumentException("page: Die Seite „{$current['title']}“ ist ausgeblendet und fehlt deshalb in der Vorschau. Einblenden geht mit save_page und visible.");
+            }
+            if (!VisibilitySchedule::isActive($current['visibilitySchedule'] ?? null)) {
+                throw new InvalidArgumentException("page: Die Seite „{$current['title']}“ ist laut Zeitsteuerung gerade nicht zu sehen und fehlt deshalb in der Vorschau.");
+            }
+        }
     }
 
     // ===== Aendern =====
@@ -486,6 +555,12 @@ final class McpTools {
     }
 
     // ===== Hilfen =====
+
+    private function siteRoot(): string {
+        $scheme = SecurityHelper::isHttps() ? 'https' : 'http';
+
+        return $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . preg_replace('#/backend/[^/]*$#', '', $_SERVER['SCRIPT_NAME'] ?? '');
+    }
 
     private function presentTile(array $tile): array {
         return ['id' => $tile['id'], 'page' => $tile['pageId'] ?? PageService::HOME_TARGET]

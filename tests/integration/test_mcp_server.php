@@ -91,7 +91,7 @@ $names = array_keys($tools);
 $checks['Namen sind gültig'] = array_filter($names, static fn(string $name): bool => preg_match('/^[a-z_]{1,64}$/', $name) !== 1) === [];
 $checks['Jedes Schema ist ein Objekt ohne unbekannte Felder'] = array_filter($tools, static fn(array $tool): bool => $tool['inputSchema']['type'] !== 'object' || $tool['inputSchema']['additionalProperties'] !== false) === [];
 $checks['Leere properties werden als Objekt übertragen'] = !str_contains($list['body'], '"properties":[]');
-$checks['Lesende Werkzeuge sind markiert'] = array_keys(array_filter($tools, static fn(array $tool): bool => $tool['annotations']['readOnlyHint'])) === ['get_settings', 'list_pages', 'list_tiles', 'get_tile_types', 'list_media'];
+$checks['Lesende Werkzeuge sind markiert'] = array_keys(array_filter($tools, static fn(array $tool): bool => $tool['annotations']['readOnlyHint'])) === ['get_settings', 'list_pages', 'list_tiles', 'get_tile_types', 'list_media', 'preview_page'];
 $checks['Löschen und Veröffentlichen gelten als folgenreich'] = $tools['delete_tile']['annotations']['destructiveHint'] && $tools['delete_page']['annotations']['destructiveHint'] && $tools['publish']['annotations']['destructiveHint'];
 $types = array_keys((new TileRegistry())->all());
 $checks['save_tile nennt alle Kachel-Typen'] = $tools['save_tile']['inputSchema']['properties']['type']['enum'] === $types

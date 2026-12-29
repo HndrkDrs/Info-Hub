@@ -119,9 +119,33 @@ tar -czf backup_$(date +%Y%m%d).tar.gz backend/config.php backend/data/ backend/
 
 ### KI-Zugriff nach einem Update
 
-`backend/mcp.php` braucht die mitgelieferte `backend/.htaccess`. Wer eine eigene Fassung behält, muss daraus zwei Dinge übernehmen: die Freigabe von `mcp.php` (sonst Fehler 403) und die Regel für den `Authorization`-Header (sonst auf vielen Hostern Fehler 401 trotz richtigem Schlüssel). Der Assistent erreicht die Website nur über HTTPS auf Port 443. Ein Verzeichnisschutz mit Benutzername und Passwort vor `backend/` verträgt sich nicht mit dem Schlüssel im selben Header.
+`backend/mcp.php` braucht die mitgelieferte `backend/.htaccess`. Wer eine eigene Fassung behält, muss daraus zwei Dinge übernehmen: die Freigabe von `mcp.php` und `preview.php` (sonst Fehler 403) und die Regel für den `Authorization`-Header (sonst auf vielen Hostern Fehler 401 trotz richtigem Schlüssel). Der Assistent erreicht die Website nur über HTTPS auf Port 443. Ein Verzeichnisschutz mit Benutzername und Passwort vor `backend/` verträgt sich nicht mit dem Schlüssel im selben Header.
 
 Wer keinen Schlüssel anlegt, hat keinen offenen Zugang. Zum Abschalten alle Schlüssel widerrufen.
+
+### Vorschau-Bilder für KI-Assistenten
+
+Mit `preview_page` sieht ein Assistent die Vorschau als Bild. PHP kann keine Seite darstellen, deshalb braucht es dafür einen Browser. Ohne einen der beiden Wege liefert das Werkzeug nur einen Link, der 15 Minuten lang ohne Login gilt. Die Zeilen kommen in `backend/config.php`; bei bestehenden Installationen fehlen sie dort und müssen ergänzt werden.
+
+**Browser auf dem Server** (eigener Server oder lokal, der Server muss seine eigene Adresse erreichen):
+
+```php
+define('SCREENSHOT_BROWSER', '/usr/bin/chromium');
+```
+
+Hat der Server nur einen Prozess, wie `php -S`, wartet er dabei auf sich selbst. Dann bleibt das Bild aus.
+
+**Cloudflare Browser Run** (Shared Hosting wie IONOS):
+
+1. Im Cloudflare-Konto unter **API Tokens** ein eigenes Token mit dem Recht **Browser Run – Edit** anlegen.
+2. Konto-ID und Token eintragen:
+
+```php
+define('CLOUDFLARE_ACCOUNT_ID', '...');
+define('CLOUDFLARE_API_TOKEN', '...');
+```
+
+Der Gratis-Tarif erlaubt 10 Minuten Browserzeit am Tag und eine Anfrage alle 10 Sekunden (Stand Dezember 2026, [aktuelle Grenzen](https://developers.cloudflare.com/browser-run/limits/)). Cloudflare ruft dabei die Vorschau samt unveröffentlichter Inhalte auf. Bei personenbezogenen Daten vorher prüfen, ob das zur Datenschutzerklärung passt. Ohne diese Einträge geht nichts an Cloudflare.
 
 ### Rollback auf eine Version ohne Unterseiten
 

@@ -61,12 +61,15 @@ Kommt der Header beim Server nicht an, geht ersatzweise `X-API-Key: ih_...`.
 | Werkzeug | Wirkung |
 |---|---|
 | `get_settings`, `list_pages`, `list_tiles`, `get_tile_types`, `list_media` | nur lesen |
+| `preview_page` | Seite der Vorschau als Bild (Computer oder Handy) und als Link, der 15 Minuten gilt |
 | `save_tile`, `move_tiles`, `update_positions`, `delete_tile` | Kacheln bearbeiten |
 | `save_page`, `delete_page` | Unterseiten bearbeiten |
 | `upload_image` | Bild als Base64 speichern |
 | `publish` | aktuellen Editor-Stand live schalten |
 
 Parameter und erlaubte Werte liefert der Server selbst über `tools/list` und `get_tile_types`. Aufbau und Regeln: [Architektur](architecture.md#mcp-schnittstelle).
+
+Bilder brauchen einen [eingerichteten Browser](deployment.md#vorschau-bilder-für-ki-assistenten). Die Links zeigen auf `backend/preview.php?token=...`.
 
 ## Tile- und Editor-Actions
 
