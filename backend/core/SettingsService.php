@@ -70,6 +70,7 @@ class SettingsService {
             'headerImage',
             'headerFocusPoint',
             'footerText',
+            'menuPosition',
             'headerImagePlaceholder',
             'headerImageWidth',
             'headerImageHeight',
@@ -82,6 +83,13 @@ class SettingsService {
 
             if ($key === 'hideHeaderTitle') {
                 $settings['site'][$key] = (bool) $siteInput[$key];
+                continue;
+            }
+
+            if ($key === 'menuPosition') {
+                if (in_array($siteInput[$key], ['below', 'above'], true)) {
+                    $settings['site'][$key] = $siteInput[$key];
+                }
                 continue;
             }
 

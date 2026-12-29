@@ -1,0 +1,232 @@
+/* ===== Menue und Unterseiten ===== */
+
+/* overflow: hidden wuerde das mitlaufende Menue festhalten */
+.page-shell__backdrop {
+    overflow: hidden;
+    overflow: clip;
+}
+
+.site-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    width: 100%;
+    background: var(--card-bg);
+    color: var(--text-color);
+    box-shadow: var(--card-shadow);
+}
+
+.site-header:has(+ .site-nav) {
+    margin-bottom: 0;
+}
+
+.site-nav__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 16px;
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 0 var(--spacing);
+}
+
+.site-nav a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.site-nav a:focus-visible,
+.site-nav button:focus-visible,
+.site-page__path a:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+}
+
+.site-nav__brand {
+    display: none;
+    padding: 12px 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+html.is-subpage .site-nav__brand {
+    display: block;
+}
+
+.site-nav__list,
+.site-nav__sub {
+    list-style: none;
+}
+
+.site-nav__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 4px;
+}
+
+.site-nav__item {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.site-nav__item[hidden] {
+    display: none;
+}
+
+.site-nav__link {
+    flex: 1 1 auto;
+    padding: 12px;
+    border-bottom: 3px solid transparent;
+}
+
+.site-nav__link:hover {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+.site-nav__link[aria-current="page"] {
+    border-bottom-color: var(--accent-color);
+    font-weight: 600;
+}
+
+/* Uebergeordneter Menuepunkt der aktuellen Unterseite */
+.site-nav__item:has(.site-nav__sub [aria-current="page"]) > .site-nav__link {
+    font-weight: 600;
+}
+
+.site-nav__expand,
+.site-nav__toggle {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.site-nav__expand {
+    align-self: stretch;
+    min-width: 36px;
+    margin-left: -8px;
+}
+
+.site-nav__toggle {
+    display: none;
+    min-width: 48px;
+    min-height: 48px;
+    margin-left: auto;
+    font-size: 1.4rem;
+}
+
+html.js .site-nav__sub {
+    display: none;
+}
+
+html.js .site-nav__expand[aria-expanded="true"] + .site-nav__sub {
+    display: block;
+}
+
+@media (min-width: 721px) {
+    .site-nav__sub {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        min-width: 220px;
+        padding: 6px 0;
+        background: var(--card-bg);
+        border-radius: 0 0 var(--border-radius) var(--border-radius);
+        box-shadow: var(--card-shadow-hover);
+    }
+
+    /* Tiefere Ebenen eingerueckt in derselben Liste, damit nichts seitlich aus dem Bild ragt */
+    .site-nav__sub .site-nav__item {
+        flex-wrap: wrap;
+    }
+
+    html.js .site-nav__sub .site-nav__sub {
+        position: static;
+        flex-basis: 100%;
+        padding: 0 0 0 16px;
+        box-shadow: none;
+    }
+}
+
+/* Auf der Startseite gibt es ohne Menuepunkte nichts anzuzeigen */
+html:not(.is-subpage) .site-nav--brand-only {
+    display: none;
+}
+
+/* Titelbereich nur auf der Startseite */
+html.is-subpage .site-header,
+html.is-subpage .site-page[data-page-id=""],
+html.js .site-page:not(.is-active),
+.site-page[hidden] {
+    display: none;
+}
+
+.site-page:focus,
+.site-page__title:focus {
+    outline: none;
+}
+
+.site-page__head {
+    width: 100%;
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: var(--spacing) var(--spacing) 0;
+}
+
+.site-page__path {
+    color: var(--text-light);
+    font-size: 0.9rem;
+}
+
+.site-page__path a {
+    color: inherit;
+}
+
+.site-page__title {
+    font-size: clamp(1.5rem, 4vw, 2.2rem);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+    .site-nav__inner {
+        padding: 0 16px;
+    }
+
+    html.js .site-nav__toggle {
+        display: block;
+    }
+
+    html.js .site-nav__list {
+        display: none;
+    }
+
+    .site-nav__list {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        flex-basis: 100%;
+        max-height: calc(100vh - 60px);
+        padding-bottom: 8px;
+        overflow-y: auto;
+    }
+
+    html.js .site-nav.is-open .site-nav__list {
+        display: flex;
+    }
+
+    .site-nav__item {
+        flex-wrap: wrap;
+    }
+
+    .site-nav__expand {
+        min-width: 48px;
+        margin-left: 0;
+    }
+
+    .site-nav__sub {
+        flex-basis: 100%;
+        padding-left: 16px;
+    }
+}

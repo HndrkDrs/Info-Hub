@@ -5,8 +5,10 @@ function applyUrlParams() {
     // ?embedded=true - Header und Footer ausblenden
     if (params.get('embedded') === 'true') {
         const header = document.querySelector('.site-header');
+        const nav = document.querySelector('.site-nav');
         const footer = document.querySelector('.site-footer');
         if (header) header.style.display = 'none';
+        if (nav) nav.style.display = 'none';
         if (footer) footer.style.display = 'none';
         document.body.style.minHeight = 'auto';
     }
@@ -122,7 +124,15 @@ function initBackgroundFallbackColors() {
         }
     }
 
+    // Bilder noch nicht geoeffneter Unterseiten erst laden, wenn die Seite angezeigt wird
     const sectionBackgrounds = Array.from(document.querySelectorAll('.page-section__background'));
+    applySectionFallbackColors(sectionBackgrounds.filter((bgEl) => !bgEl.closest('.site-page:not(.is-active)')));
+    document.addEventListener('infohub:pagechange', (event) => {
+        applySectionFallbackColors(event.detail.page.querySelectorAll('.page-section__background'));
+    });
+}
+
+function applySectionFallbackColors(sectionBackgrounds) {
     sectionBackgrounds.forEach((bgEl) => {
         const imageUrl = extractImageUrl(getComputedStyle(bgEl).backgroundImage);
         if (!imageUrl) return;

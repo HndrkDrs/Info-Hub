@@ -11,13 +11,16 @@ class GeneratorService {
     private StorageService $settingsStorage;
     private TileService $tileService;
     private TileRegistry $tileRegistry;
+    private PageService $pageService;
     private string $outputPath;
     
     public function __construct(
         ?TileRegistry $tileRegistry = null,
         ?TileService $tileService = null,
-        ?StorageService $settingsStorage = null
+        ?StorageService $settingsStorage = null,
+        ?PageService $pageService = null
     ) {
+        $this->pageService = $pageService ?? new PageService();
         $this->settingsStorage = $settingsStorage ?? new StorageService('settings.json');
         $this->tileRegistry = $tileRegistry ?? TileRegistry::shared();
         $this->tileService = $tileService ?? new TileService($this->tileRegistry);
@@ -39,13 +42,10 @@ class GeneratorService {
             $settings = $this->settingsStorage->read();
             $tiles = $this->tileService->getTiles();
             
-            // 2. Seiten-Abschnitte rendern
-            $tilesHtml = $this->renderPageSections($tiles);
+            // 2. Seite rendern
+            $html = $this->renderSite($settings, $tiles);
             
-            // 3. Template laden und füllen
-            $html = $this->renderPage($settings, $tilesHtml);
-            
-            // 4. Neue Datei atomar schreiben (temp + rename)
+            // 3. Neue Datei atomar schreiben (temp + rename)
             $tmpPath = $this->outputPath . '.tmp.' . getmypid();
             $result = file_put_contents($tmpPath, $html);
             
@@ -214,10 +214,11 @@ class GeneratorService {
       * Änderungen an Struktur oder Metadaten hier müssen dort mitgepflegt werden.
       * tests/test_section_layout.php dient als ausführbarer Contract-Test für diese Struktur.
      *
+      * @param string|null $pageId Seite, null = Startseite
       * @return array<int, array<string, mixed>>
      */
-    public function renderCanvasSections(): array {
-        $tiles = $this->tileService->getTiles();
+    public function renderCanvasSections(?string $pageId = null): array {
+        $tiles = $this->tileService->getTilesForPage($pageId);
         $sections = $this->buildSectionLayout($tiles, true, true);
         $result = [];
 
@@ -288,7 +289,7 @@ class GeneratorService {
      * @return string Komplettes CSS für den Canvas
      */
     public function getCanvasCSS(): string {
-        $sharedCSS = $this->loadSharedCSS();
+        $sharedCSS = $this->loadSharedCSS() . $this->loadSharedCSSFile('site-nav.css');
         $tileCSS = $this->collectTileCSS();
         return $sharedCSS . $tileCSS;
     }
@@ -819,9 +820,40 @@ HTML;
     }
     
     /**
-     * Rendert die komplette Seite
+     * Rendert die Website: ohne Unterseiten nur die Startseite, sonst alle Seiten und das Menue.
      */
-    private function renderPage(array $settings, string $tilesHtml): string {
+    private function renderSite(array $settings, array $tiles): string {
+        $tilesByPage = [];
+        foreach ($tiles as $tile) {
+            $tilesByPage[$tile['pageId'] ?? ''][] = $tile;
+        }
+
+        $allPages = $this->pageService->getPages();
+        $unknownPages = array_diff(array_keys($tilesByPage), array_merge([''], array_column($allPages, 'id')));
+        if ($unknownPages !== []) {
+            LogService::warning('GeneratorService', 'Tiles on unknown pages are not published', ['pages' => array_values($unknownPages)]);
+        }
+
+        $homeHtml = $this->renderPageSections($tilesByPage[''] ?? []);
+        $layout = new SiteLayout($allPages, (string) ($settings['site']['title'] ?? ''));
+        if ($layout->pages() === []) {
+            return $this->renderPage($settings, $homeHtml);
+        }
+
+        $pagesHtml = $layout->renderPageBlock(null, $homeHtml);
+        foreach ($layout->pages() as $page) {
+            $pagesHtml .= $layout->renderPageBlock($page, $this->renderPageSections($tilesByPage[$page['id']] ?? []));
+        }
+
+        return $this->renderPage($settings, $pagesHtml, $layout);
+    }
+
+    /**
+     * Rendert die komplette Seite
+     *
+     * @param SiteLayout|null $layout nur gesetzt, wenn es Unterseiten gibt
+     */
+    private function renderPage(array $settings, string $tilesHtml, ?SiteLayout $layout = null): string {
         // Tile-spezifisches CSS und JS sammeln
         $tileCSS = $this->collectTileCSS();
         $tileJS = $this->collectTileJS();
@@ -922,6 +954,22 @@ HTML;
 HTML;
         }
         
+        // Unterseiten: Menue, Styles und Seitenwechsel nur einbetten, wenn es welche gibt
+        $mainClassAttr = ' class="page-sections"';
+        $pagesHeadScript = '';
+        $pagesCSS = '';
+        $pagesJS = '';
+        if ($layout !== null) {
+            $mainClassAttr = '';
+            $headerHtml = ($site['menuPosition'] ?? 'below') === 'above'
+                ? $layout->renderNav() . "\n" . $headerHtml
+                : $headerHtml . "\n" . $layout->renderNav();
+            // Vor dem ersten Zeichnen: Direktaufruf einer Unterseite zeigt sonst kurz die Startseite
+            $pagesHeadScript = "if(/^#\/./.test(location.hash))document.documentElement.classList.add('is-subpage');";
+            $pagesCSS = $this->loadSharedCSSFile('site-nav.css');
+            $pagesJS = $this->loadPublicAsset('assets/js/public/pages.js') . "\n";
+        }
+
         // Footer + Rechtsmodal
         $footerHtml = $this->renderFooterMarkup($settings);
         $legalModalHtml = $this->renderLegalModalMarkup($settings);
@@ -972,7 +1020,7 @@ CSS;
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{$pageTitle}</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📌</text></svg>">
-{$headerPreloadHtml}    <script>document.documentElement.classList.add('js','page-enter');</script>
+{$headerPreloadHtml}    <script>document.documentElement.classList.add('js','page-enter');{$pagesHeadScript}</script>
     <style>
         :root {
             --bg-color: {$bgColor};
@@ -985,6 +1033,7 @@ CSS;
 {$tileCSS}
 {$narrowCSS}
 {$pullToRefreshCSS}
+{$pagesCSS}
     </style>
 </head>
 <body{$bodyClassAttr}>
@@ -996,7 +1045,7 @@ CSS;
 {$narrowOpen}
 {$headerHtml}
 
-    <main class="page-sections">
+    <main{$mainClassAttr}>
 {$tilesHtml}
     </main>
 
@@ -1016,7 +1065,7 @@ CSS;
 {$tileJS}
 {$scheduledVisibilityJS}
 {$tileInitCalls}
-    </script>
+{$pagesJS}    </script>
 </body>
 </html>
 HTML;
@@ -1031,31 +1080,7 @@ HTML;
      * @return bool True wenn sichtbar
      */
     private function isTileVisibleBySchedule(array $tile): bool {
-        // Keine Zeitsteuerung = immer sichtbar
-        if (!isset($tile['visibilitySchedule']) || empty($tile['visibilitySchedule'])) {
-            return true;
-        }
-        
-        $schedule = $tile['visibilitySchedule'];
-        $now = time();
-        
-        // showFrom prüfen
-        if (!empty($schedule['showFrom'])) {
-            $showFrom = strtotime($schedule['showFrom']);
-            if ($showFrom !== false && $now < $showFrom) {
-                return false; // Noch nicht sichtbar
-            }
-        }
-        
-        // showUntil prüfen
-        if (!empty($schedule['showUntil'])) {
-            $showUntil = strtotime($schedule['showUntil']);
-            if ($showUntil !== false && $now > $showUntil) {
-                return false; // Nicht mehr sichtbar
-            }
-        }
-        
-        return true;
+        return VisibilitySchedule::isActive($tile['visibilitySchedule'] ?? null);
     }
     
     /**
@@ -1064,8 +1089,7 @@ HTML;
     public function preview(): string {
         $settings = $this->settingsStorage->read();
         $tiles = $this->tileService->getTiles();
-        $tilesHtml = $this->renderPageSections($tiles);
         
-        return $this->renderPage($settings, $tilesHtml);
+        return $this->renderSite($settings, $tiles);
     }
 }
