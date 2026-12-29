@@ -163,6 +163,20 @@ return [
         'suites' => ['contracts', 'api', 'auth', 'admin', 'integration'],
     ],
     [
+        'id' => 'api-keys',
+        'path' => __DIR__ . '/integration/test_api_keys.php',
+        'label' => 'API keys',
+        'description' => 'Prueft Erzeugen, Pruefen und Widerrufen von API-Schluesseln samt Admin-Actions.',
+        'suites' => ['contracts', 'api', 'auth', 'admin', 'mcp', 'integration'],
+    ],
+    [
+        'id' => 'api-keys-browser',
+        'path' => __DIR__ . '/integration/test_api_keys_browser.php',
+        'label' => 'API keys in the settings dialog',
+        'description' => 'Legt im Einstellungsdialog einen API-Schluessel an und widerruft ihn.',
+        'suites' => ['editor', 'browser', 'admin', 'mcp', 'integration'],
+    ],
+    [
         'id' => 'system-endpoints',
         'path' => __DIR__ . '/integration/test_system_endpoints.php',
         'label' => 'System endpoints contract',

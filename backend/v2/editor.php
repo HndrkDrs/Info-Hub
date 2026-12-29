@@ -76,7 +76,7 @@ $sessionTimeout = $auth->getSessionTimeout();
 $sessionWarning = $auth->getSessionWarningBefore();
 $remainingTime = $auth->getRemainingSessionTime();
 
-$v2Modules = ['state', 'api-client', 'media-picker', 'edit-modal', 'settings', 'context-menu', 'canvas', 'drag-drop', 'insert', 'toast', 'tile-defaults', 'delete-dialog', 'dialog', 'pages', 'page-tree', 'page-panel', 'page-dialog', 'move-tiles'];
+$v2Modules = ['state', 'api-client', 'media-picker', 'edit-modal', 'settings', 'api-keys', 'context-menu', 'canvas', 'drag-drop', 'insert', 'toast', 'tile-defaults', 'delete-dialog', 'dialog', 'pages', 'page-tree', 'page-panel', 'page-dialog', 'move-tiles'];
 $v2ScriptUrls = [];
 $v2ImportMap = [];
 

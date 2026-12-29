@@ -2885,6 +2885,37 @@ dialog.v2-modal::backdrop {
     opacity: 0.3;
 }
 
+.v2-api-keys {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.v2-api-key {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    background: #1e293b;
+}
+
+.v2-api-key__name {
+    color: #e2e8f0;
+    overflow-wrap: anywhere;
+}
+
+.v2-api-key-new:not(:empty) {
+    margin-bottom: 12px;
+    padding: 12px;
+    border: 1px solid #f59e0b;
+    border-radius: 10px;
+}
+
 .v2-admin-invite {
     display: flex;
     gap: 8px;

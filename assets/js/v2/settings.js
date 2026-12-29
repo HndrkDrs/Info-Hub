@@ -1,6 +1,7 @@
 import V2State from './state.js';
 import V2Api from './api-client.js';
 import V2MediaPicker from './media-picker.js';
+import { mountApiKeys } from './api-keys.js';
 import { showToast } from './toast.js';
 
 /**
@@ -448,6 +449,12 @@ const V2Settings = (function() {
                         <small class="v2-hint">Die eingeladene Person kann sich beim nächsten Login automatisch anmelden</small>
                     </div>
                 </fieldset>
+
+                <fieldset class="v2-modal-fieldset">
+                    <legend>KI-Zugriff</legend>
+                    <p class="v2-hint">Mit einem Schlüssel kann ein KI-Assistent wie Claude diese Website ohne Login bearbeiten. Für jeden Assistenten einen eigenen anlegen, dann lässt er sich einzeln widerrufen.</p>
+                    <div class="v2-field" id="v2ApiKeys"></div>
+                </fieldset>
                 </div>
             </div>
             <div class="v2-modal-footer">
@@ -595,6 +602,7 @@ const V2Settings = (function() {
         
         // Load admin list
         loadAdminList();
+        void mountApiKeys(document.getElementById('v2ApiKeys'));
         
         // Invite on Enter key
         const inviteInput = document.getElementById('v2InviteEmail');
@@ -1367,7 +1375,7 @@ const V2Settings = (function() {
     
     async function removeAdminEmail(email) {
         if (!email) return;
-        if (!confirm('Admin "' + email + '" wirklich entfernen?')) return;
+        if (!confirm('Admin "' + email + '" wirklich entfernen? API-Schlüssel, die diese Person angelegt hat, werden mit gesperrt.')) return;
         
         try {
             const result = await V2Api.post('remove_admin_email', { email });
@@ -1375,6 +1383,7 @@ const V2Settings = (function() {
                 _adminEmails = result.emails || _adminEmails;
                 _adminInvites = result.invites || _adminInvites;
                 renderAdminList();
+                if (result.revokedKeys > 0) void mountApiKeys(document.getElementById('v2ApiKeys'));
                 showToast(result.message || 'Admin entfernt', 'success');
             } else {
                 showToast(result.error || 'Entfernen fehlgeschlagen', 'error');

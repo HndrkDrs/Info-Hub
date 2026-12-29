@@ -20,6 +20,11 @@ class AdminApiActions implements ApiActionGroupInterface {
                 $currentEmail = $context->authEmail();
                 $result = $context->auth()->removeAdminEmail($email);
 
+                if (!empty($result['success'])) {
+                    // Sonst behielte die entfernte Person ueber ihren Schluessel Zugriff
+                    $result['revokedKeys'] = $context->apiKeyService()->revokeCreatedBy($email);
+                }
+
                 if (!empty($result['success']) && strtolower(trim($email)) === strtolower(trim($currentEmail))) {
                     LogService::info('AuthService', 'Admin self-deleted, destroying session', ['email' => $email]);
                     $result['self_deleted'] = true;

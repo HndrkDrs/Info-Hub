@@ -19,12 +19,13 @@ Alles Veränderliche liegt außerhalb des Codes und wird über `backend/core/Run
 | `backend/data/pages.json` | Unterseiten; fehlt, solange es keine gibt |
 | `backend/data/settings.json` | Seite, Theme, Rechtstexte |
 | `backend/data/auth.json` | Admin-Adressen und offene Einladungen |
+| `backend/data/api_keys.json` | API-Schlüssel (nur als Hash) |
 | `backend/data/login_throttle.json` | Login-Sperren (gehashte IPs/Adressen) |
 | `backend/media/` | Uploads (`images`, `downloads`, `header`, `backgrounds`) |
 | `backend/archive/` | Backups |
 | `backend/logs/` | `app.log` |
 
-`auth.json` ist bewusst von `settings.json` getrennt: Backups enthalten keine Zugänge, ein Restore kann also keine entfernten Admins zurückbringen. Installationen, deren Admins noch in `settings.json` stehen, migriert `AuthService` beim ersten Zugriff automatisch.
+`auth.json` ist bewusst von `settings.json` getrennt: Backups enthalten keine Zugänge, ein Restore kann also keine entfernten Admins zurückbringen. Dasselbe gilt für `api_keys.json`. Installationen, deren Admins noch in `settings.json` stehen, migriert `AuthService` beim ersten Zugriff automatisch.
 
 Tests setzen `INFOHUB_RUNTIME_ROOT`, um alle Pfade in eine Sandbox umzulenken. Das wirkt nur in CLI-Prozessen, nie bei Web-Requests.
 
@@ -38,7 +39,7 @@ AppContainer     Composition Root: erzeugt Services lazy, einmal pro Request
       │
       ▼
 API              endpoints.php prüft Auth, Methode, CSRF und verteilt an
-      │          api/actions/*ApiActions.php (Tiles, Pages, Render, Settings, Upload, Admin, Backup, System)
+      │          api/actions/*ApiActions.php (Tiles, Pages, Render, Settings, Upload, Admin, ApiKey, Backup, System)
       ▼
 Services         TileService, GeneratorService, SettingsService, AuthService, BackupService, ...
       │
@@ -63,6 +64,8 @@ Action-Gruppen sind dünne Wrapper: Parameter lesen, Service aufrufen, Ergebnis 
 | `RenderContract` | Feldnamen der Render-Payloads zwischen Server und Editor |
 | `SettingsService` | Settings laden, validieren, speichern |
 | `AuthService` | Login per Email-Code, Admins, Einladungen, Session |
+| `ApiKeyService` | API-Schlüssel anlegen, prüfen, widerrufen |
+| `FileLock` | Sperre für Lesen und Schreiben derselben Datei über mehrere Requests |
 | `LoginThrottle` | sessionübergreifende Sperre je IP, Code-Limit je Adresse |
 | `BackupService` | Paket-Backups, Export, Restore, Publish und Quick-Restore |
 | `UploadService` | Upload-Validierung, Medien auflisten und löschen |
@@ -157,7 +160,8 @@ Die Dateien in `assets/js/public/` sind klassische Scripts ohne Module; sie land
 | `move-tiles.js` | Kacheln und Abschnitte auf andere Seiten verschieben |
 | `dialog.js`, `delete-dialog.js` | gemeinsamer Dialog, Rückfragen vor dem Löschen |
 | `context-menu.js` | Rechtsklickmenü: Sichtbarkeit, Zeitsteuerung, Verschieben, Duplizieren, Löschen |
-| `settings.js`, `media-picker.js`, `toast.js` | Einstellungen, Medienauswahl, Meldungen |
+| `settings.js`, `api-keys.js` | Einstellungen, darin die API-Schlüssel |
+| `media-picker.js`, `toast.js` | Medienauswahl, Meldungen |
 
 Die Backup-Verwaltung `backend/backup.php` ist eine eigene Seite mit `assets/css/backup.css` und `assets/js/backup.js`.
 

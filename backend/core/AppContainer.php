@@ -31,6 +31,12 @@ class AppContainer {
         return $this->configPath;
     }
 
+    public function apiKeyService(): ApiKeyService {
+        return $this->service('apiKey', function(): ApiKeyService {
+            return new ApiKeyService($this->storage('api_keys.json'));
+        });
+    }
+
     public function authService(): AuthService {
         return $this->service('auth', function(): AuthService {
             return new AuthService(
