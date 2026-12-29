@@ -7,11 +7,17 @@
  */
 
 class LogService {
-    
-    private const LOG_DIR = __DIR__ . '/../logs/';
-    private const LOG_FILE = __DIR__ . '/../logs/app.log';
+
     private const MAX_SIZE = 5 * 1024 * 1024; // 5MB
-    
+
+    private static function logDir(): string {
+        return RuntimePaths::logs();
+    }
+
+    private static function logFile(): string {
+        return RuntimePaths::logs() . '/app.log';
+    }
+
     /**
      * Hauptlog-Methode
      * 
@@ -43,7 +49,7 @@ class LogService {
         self::rotateIfNeeded();
         
         $logLine = json_encode($entry, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
-        file_put_contents(self::LOG_FILE, $logLine, FILE_APPEND | LOCK_EX);
+        file_put_contents(self::logFile(), $logLine, FILE_APPEND | LOCK_EX);
     }
     
     /**
@@ -75,8 +81,8 @@ class LogService {
      * Stellt sicher, dass das Log-Verzeichnis existiert
      */
     private static function ensureLogDir(): void {
-        if (!is_dir(self::LOG_DIR)) {
-            mkdir(self::LOG_DIR, 0755, true);
+        if (!is_dir(self::logDir())) {
+            mkdir(self::logDir(), 0755, true);
         }
     }
     
@@ -84,34 +90,9 @@ class LogService {
      * Rotiert Log-Datei wenn > MAX_SIZE
      */
     private static function rotateIfNeeded(): void {
-        if (file_exists(self::LOG_FILE) && filesize(self::LOG_FILE) > self::MAX_SIZE) {
-            $rotatedName = self::LOG_FILE . '.' . date('Y-m-d_H-i-s');
-            rename(self::LOG_FILE, $rotatedName);
+        if (file_exists(self::logFile()) && filesize(self::logFile()) > self::MAX_SIZE) {
+            $rotatedName = self::logFile() . '.' . date('Y-m-d_H-i-s');
+            rename(self::logFile(), $rotatedName);
         }
-    }
-    
-    /**
-     * Liest die letzten N Log-Einträge (für Admin-Panel)
-     * 
-     * @param int $lines Anzahl der Zeilen
-     * @return array Log-Einträge
-     */
-    public static function getRecentLogs(int $lines = 50): array {
-        if (!file_exists(self::LOG_FILE)) {
-            return [];
-        }
-        
-        $file = file(self::LOG_FILE);
-        $recentLines = array_slice($file, -$lines);
-        
-        $logs = [];
-        foreach ($recentLines as $line) {
-            $decoded = json_decode($line, true);
-            if ($decoded) {
-                $logs[] = $decoded;
-            }
-        }
-        
-        return array_reverse($logs);
     }
 }

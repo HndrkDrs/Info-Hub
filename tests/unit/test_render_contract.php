@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../../backend/core/RenderContract.php';
+require_once __DIR__ . '/../../backend/core/autoload.php';
 
 function renderContractCheck(string $name, bool $condition): bool {
     echo ($condition ? '  ✅ ' : '  ❌ ') . $name . "\n";

@@ -3,59 +3,35 @@
 class ApiContext {
 
     private AppContainer $container;
-    private AuthService $auth;
-    private SettingsService $settingsService;
 
     private ?array $requestJson = null;
-    private ?TileService $tileService = null;
-    private ?GeneratorService $generatorService = null;
-    private ?BackupService $backupService = null;
-    private ?UploadService $uploadService = null;
 
-    public function __construct(AppContainer $container, AuthService $auth, SettingsService $settingsService) {
+    public function __construct(AppContainer $container) {
         $this->container = $container;
-        $this->auth = $auth;
-        $this->settingsService = $settingsService;
     }
 
     public function auth(): AuthService {
-        return $this->auth;
+        return $this->container->authService();
     }
 
     public function settingsService(): SettingsService {
-        return $this->settingsService;
+        return $this->container->settingsService();
     }
 
     public function tileService(): TileService {
-        if (!$this->tileService instanceof TileService) {
-            $this->tileService = $this->container->tileService();
-        }
-
-        return $this->tileService;
+        return $this->container->tileService();
     }
 
     public function generatorService(): GeneratorService {
-        if (!$this->generatorService instanceof GeneratorService) {
-            $this->generatorService = $this->container->generatorService();
-        }
-
-        return $this->generatorService;
+        return $this->container->generatorService();
     }
 
     public function backupService(): BackupService {
-        if (!$this->backupService instanceof BackupService) {
-            $this->backupService = $this->container->backupService();
-        }
-
-        return $this->backupService;
+        return $this->container->backupService();
     }
 
     public function uploadService(): UploadService {
-        if (!$this->uploadService instanceof UploadService) {
-            $this->uploadService = $this->container->uploadService();
-        }
-
-        return $this->uploadService;
+        return $this->container->uploadService();
     }
 
     public function readJsonRequest(): array {
@@ -103,8 +79,8 @@ class ApiContext {
 
     public function adminSnapshot(): array {
         return [
-            'emails' => $this->auth->getAdminEmails(),
-            'invites' => $this->auth->getPendingInvites(),
+            'emails' => $this->auth()->getAdminEmails(),
+            'invites' => $this->auth()->getPendingInvites(),
         ];
     }
 

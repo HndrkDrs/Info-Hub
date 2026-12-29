@@ -12,15 +12,6 @@
  */
 
 $bootstrapMode = 'page';
-$bootstrapServices = [
-    'AuthService',
-    'TileService',
-    'StorageService',
-    'GeneratorService',
-    'ConfigService',
-    'SecurityHelper',
-    'BackupService',
-];
 $bootstrapMissingConfigRedirect = '../setup.php';
 $bootstrap = require __DIR__ . '/../bootstrap.php';
 
@@ -40,6 +31,7 @@ $csrfToken = $_SESSION['csrf_token'] ?? '';
 $tileService = $container->tileService();
 $settingsStorage = $container->storage('settings.json');
 $settings = $settingsStorage->read();
+unset($settings['auth']); // Altbestand vor der Migration nach auth.json nie an den Browser geben
 $configService = $container->configService();
 $settings['legal'] = SecurityHelper::normalizeLegalSettings($settings['legal'] ?? []);
 $settings['system']['mailFromAddress'] = $configService->getMailFromAddress(
@@ -79,14 +71,17 @@ $sessionTimeout = $auth->getSessionTimeout();
 $sessionWarning = $auth->getSessionWarningBefore();
 $remainingTime = $auth->getRemainingSessionTime();
 
-$v2Modules = ['state', 'api-client', 'media-picker', 'edit-modal', 'settings', 'context-menu', 'canvas', 'drag-drop', 'insert'];
-$v2LegacyModules = [];
+$v2Modules = ['state', 'api-client', 'media-picker', 'edit-modal', 'settings', 'context-menu', 'canvas', 'drag-drop', 'insert', 'toast', 'tile-defaults', 'delete-dialog'];
 $v2ScriptUrls = [];
+$v2ImportMap = [];
 
 foreach (array_merge(['boot'], $v2Modules) as $module) {
     $filePath = __DIR__ . "/../../assets/js/v2/{$module}.js";
     $version = file_exists($filePath) ? filemtime($filePath) : time();
     $v2ScriptUrls[$module] = "../../assets/js/v2/{$module}.js?v={$version}";
+    // Auch verschachtelte Importe ('./state.js') auf die versionierte URL lenken. Sonst lädt der Browser
+    // jedes Modul zweimal, einmal mit und einmal ohne Cachebuster.
+    $v2ImportMap["../../assets/js/v2/{$module}.js"] = $v2ScriptUrls[$module];
 }
 
 // Dynamische CSS-Variablen aus Settings
@@ -103,8 +98,9 @@ $headerFocusPoint = htmlspecialchars($settings['site']['headerFocusPoint'] ?? 'c
 $securityBadgeMarkup = SecurityHelper::renderSecurityBadge();
 
 // Generierte Seite Info
-$indexExists = file_exists(__DIR__ . '/../../index.html');
-$lastGenerated = $indexExists ? filemtime(__DIR__ . '/../../index.html') : null;
+$indexFile = RuntimePaths::indexFile();
+$indexExists = file_exists($indexFile);
+$lastGenerated = $indexExists ? filemtime($indexFile) : null;
 ?>
 <!DOCTYPE html>
 <html lang="de">
@@ -130,6 +126,7 @@ $lastGenerated = $indexExists ? filemtime(__DIR__ . '/../../index.html') : null;
     
     <!-- Editor Chrome CSS - NACH Canvas CSS, damit es body/html überschreiben kann -->
     <link rel="stylesheet" href="../../assets/css/editor-v2.css">
+    <script type="importmap"><?= json_encode(['imports' => $v2ImportMap], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
 </head>
 <body>
     <!-- ===== Editor Toolbar ===== -->
@@ -345,7 +342,6 @@ $lastGenerated = $indexExists ? filemtime(__DIR__ . '/../../index.html') : null;
             // Settings
             settings: <?= json_encode($settings, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>
             ,
-            v2LegacyModules: <?= json_encode($v2LegacyModules, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>,
             v2ScriptUrls: <?= json_encode($v2ScriptUrls, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>
         };
         

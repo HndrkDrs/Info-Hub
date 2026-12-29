@@ -4,17 +4,16 @@
 
 ## Übersicht
 
-Alle API-Requests laufen ueber `backend/api/endpoints.php` und den Parameter `action`.
+Alle API-Requests laufen über `backend/api/endpoints.php` und den Parameter `action`.
 
-Der kanonische Editor ist `backend/v2/editor.php`; Classic bleibt nur als Legacy-/Wartungspfad bestehen.
+## Authentifizierung, HTTP-Methode und CSRF
 
-## Authentifizierung und CSRF
+Alle Actions erfordern eine gültige Session.
 
-Alle Actions in `endpoints.php` erfordern eine gueltige Session.
+- Lesende Actions (unten mit `GET` markiert) sind per GET oder POST erlaubt und brauchen kein CSRF-Token.
+- Alle anderen Actions verlangen `POST` **und** ein gültiges CSRF-Token. Ein GET-Aufruf wird mit `405` abgelehnt, damit sich z.B. `generate` nicht per Link auslösen lässt.
 
-Schreibende Requests (`POST` ausser reine GET-Actions) brauchen zusaetzlich ein gueltiges CSRF-Token.
-
-Moegliche Uebergabeformen:
+Mögliche Übergabeformen:
 
 ```json
 {
@@ -34,10 +33,19 @@ Typische Fehlercodes:
 | HTTP Status | Bedeutung |
 |-------------|-----------|
 | 401 | Nicht authentifiziert |
-| 403 | Ungueltiges CSRF-Token |
-| 400 | Ungueltige Anfrage / Validierungsfehler |
+| 403 | Ungültiges CSRF-Token |
+| 405 | Schreibende Action ohne POST |
+| 400 | Ungültige Anfrage / Validierungsfehler |
 | 404 | Ressource nicht gefunden |
 | 500 | Interner Fehler |
+
+Fehlerantworten haben immer dieselbe Form; `error` ist garantiert ein lesbarer Text, `errors` (Validierung) und `message` (Service-Meldung) kommen optional dazu:
+
+```json
+{ "success": false, "error": "Titel ist erforderlich", "errors": ["Titel ist erforderlich"] }
+```
+
+Der Editor-Client (`assets/js/v2/api-client.js`) gibt jede JSON-Antwort zurück, auch bei 4xx/5xx; Aufrufer prüfen `success` und zeigen `error` an.
 
 ## Tile- und Editor-Actions
 
@@ -55,7 +63,7 @@ Speichert eine neue oder bestehende Tile. Erwartet `tile` als JSON-Objekt oder J
 
 ### POST `?action=delete_tile`
 
-Loescht eine Tile per `id`.
+Löscht eine Tile per `id`.
 
 ### POST `?action=update_positions`
 
@@ -63,21 +71,17 @@ Aktualisiert mehrere Positionen per `positions`-Array.
 
 ### GET `?action=get_tile_types`
 
-Liefert die verfuegbaren Tile-Typen sowie `typesWithMeta` fuer V2-Formulare.
-
-### POST `?action=render_tile_html`
-
-Rendert eine einzelne Tile serverseitig fuer die Live-Vorschau.
+Liefert alle Tile-Typen mit ihrer Editor-Beschreibung (`TileBase::getEditorDefinition()`: Name, Icon, `fieldMeta`, Startwerte, Layout). `types` und `typesWithMeta` sind identisch; `types` bleibt aus Kompatibilitätsgründen erhalten.
 
 ### GET `?action=render_all_tiles_html`
 
-Liefert servergerenderte HTML-Fragmente aller Tiles fuer den V2-Canvas.
-Die Antwort enthaelt zusaetzlich `contractVersion` gemaess `RenderContract::RENDERED_TILE_VERSION`.
+Liefert servergerenderte HTML-Fragmente aller Tiles für den V2-Canvas.
+Die Antwort enthält zusätzlich `contractVersion` gemäß `RenderContract::RENDERED_TILE_VERSION`.
 
 ### GET `?action=render_canvas_layout`
 
-Liefert die Abschnittsstruktur (`sections`) fuer den V2-Canvas.
-Die Antwort enthaelt zusaetzlich `contractVersion` gemaess `RenderContract::CANVAS_SECTION_VERSION`.
+Liefert die Abschnittsstruktur (`sections`) für den V2-Canvas.
+Die Antwort enthält zusätzlich `contractVersion` gemäß `RenderContract::CANVAS_SECTION_VERSION`.
 
 ### GET `?action=get_canvas_css`
 
@@ -91,7 +95,7 @@ Liefert tile-spezifisches JavaScript als `application/javascript`.
 
 ### GET `?action=get_settings`
 
-Liefert die globalen Editor-Settings in maskierter Form.
+Liefert die globalen Settings für den Editor (ohne Zugangsdaten) plus die Absender-Adresse unter `system.mailFromAddress`.
 
 ### POST `?action=save_settings`
 
@@ -117,7 +121,7 @@ Entfernt eine offene Einladung.
 
 ### POST `?action=upload_image`
 
-Upload eines Bildes fuer Tile-Medien.
+Upload eines Bildes für Tile-Medien.
 
 ### POST `?action=upload_download`
 
@@ -129,11 +133,11 @@ Upload eines Header-Bilds inklusive Placeholder-/Dimensions-Metadaten.
 
 ### POST `?action=upload_background`
 
-Upload eines Hintergrundbilds fuer den Narrow-/Section-Kontext.
+Upload eines Hintergrundbilds für den Narrow-/Section-Kontext.
 
 ### POST `?action=delete_file`
 
-Loescht eine Medien-Datei per `type` und `filename` oder alternativ per `path`.
+Löscht eine Medien-Datei per `type` und `filename` oder alternativ per `path`.
 
 ### GET `?action=list_files&type=images|downloads|header|backgrounds`
 
@@ -163,17 +167,17 @@ Stellt ein Backup per `mode=editor|site|all` wieder her.
 
 ### POST `?action=quick_restore_last_publish`
 
-Nimmt die letzte Veroeffentlichung der aktuellen Session zurueck.
+Nimmt die letzte Veröffentlichung der aktuellen Session zurück.
 
 ### POST `?action=delete_backup`
 
-Loescht ein Backup.
+Löscht ein Backup.
 
 ## Generator- und Diagnose-Actions
 
 ### POST `?action=generate`
 
-Veroeffentlicht den aktuellen Stand und erzeugt `index.html` ueber den Paket-Backup-/Publish-Workflow.
+Veröffentlicht den aktuellen Stand und erzeugt `index.html` über den Paket-Backup-/Publish-Workflow.
 
 ### GET `?action=preview`
 
@@ -181,15 +185,15 @@ Liefert die aktuelle Vorschau direkt als HTML.
 
 ### POST `?action=extend_session`
 
-Setzt die Session-Zeit zurueck.
+Setzt die Session-Zeit zurück.
 
-### POST `?action=check_permissions`
+### GET `?action=check_permissions`
 
-Liefert eine Diagnose der Schreibrechte fuer Medien-Verzeichnisse.
+Liefert eine Diagnose der Schreibrechte für alle Laufzeit-Verzeichnisse (data, logs, archive, media).
 
 ## Login-Flow
 
-Der Login laeuft nicht ueber `endpoints.php`, sondern ueber `backend/login.php`:
+Der Login läuft nicht über `endpoints.php`, sondern über `backend/login.php`:
 
 1. `POST /backend/login.php` mit `step=email` versendet einen Login-Code.
 2. `POST /backend/login.php` mit `step=code` verifiziert den Code.

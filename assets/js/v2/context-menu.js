@@ -1,6 +1,6 @@
 import V2State from './state.js';
 import V2Api from './api-client.js';
-import { V2Canvas } from './canvas.js';
+import V2, { V2Canvas } from './canvas.js';
 import { showToast } from './toast.js';
 
 /**
@@ -257,25 +257,8 @@ const V2ContextMenu = (function() {
         const tile = getCurrentTile();
         if (!tile) return;
 
-        const name = tile.data?.title || tile.type || 'diese Kachel';
         hide();
-
-        if (!confirm(`"${name}" wirklich löschen?`)) return;
-
-        try {
-            const result = await V2Api.deleteTile(tile.id);
-            if (!result.success) {
-                showToast(result.error || 'Löschen fehlgeschlagen', 'error');
-                return;
-            }
-            V2State.deselectAll();
-            V2State.setDirty(true);
-            await V2Canvas.reloadAll();
-            showToast('Kachel gelöscht', 'success');
-        } catch (error) {
-            console.error('[V2ContextMenu] deleteTile failed:', error);
-            showToast(error.message || 'Löschen fehlgeschlagen', 'error');
-        }
+        await V2.deleteTile(tile.id);
     }
 
     function clearScheduleField(field) {

@@ -1344,7 +1344,7 @@ const V2Settings = (function() {
                 input.value = '';
                 showToast(result.message || 'Einladung gesendet', 'success');
             } else {
-                showToast(result.message || 'Einladung fehlgeschlagen', 'error');
+                showToast(result.error || 'Einladung fehlgeschlagen', 'error');
             }
         } catch(err) {
             console.error('[Settings] Invite failed:', err);
@@ -1364,7 +1364,7 @@ const V2Settings = (function() {
                 renderAdminList();
                 showToast(result.message || 'Admin entfernt', 'success');
             } else {
-                showToast(result.message || 'Entfernen fehlgeschlagen', 'error');
+                showToast(result.error || 'Entfernen fehlgeschlagen', 'error');
             }
         } catch(err) {
             console.error('[Settings] Remove admin failed:', err);
@@ -1382,7 +1382,7 @@ const V2Settings = (function() {
                 renderAdminList();
                 showToast(result.message || 'Einladung entfernt', 'success');
             } else {
-                showToast(result.message || 'Entfernen fehlgeschlagen', 'error');
+                showToast(result.error || 'Entfernen fehlgeschlagen', 'error');
             }
         } catch(err) {
             console.error('[Settings] Remove invite failed:', err);

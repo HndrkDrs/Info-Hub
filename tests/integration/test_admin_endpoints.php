@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/sandbox.php';
+TestSandbox::ensure();
+
 require_once __DIR__ . '/../../backend/config.php';
-require_once __DIR__ . '/../../backend/core/LogService.php';
-require_once __DIR__ . '/../../backend/core/StorageService.php';
-require_once __DIR__ . '/../../backend/core/AuthService.php';
 require_once dirname(__DIR__) . '/api_endpoint_test_helper.php';
 
 function adminCheck(string $name, bool $condition): bool {
@@ -23,28 +23,28 @@ function resetAdminApiSession(): void {
     }
 }
 
-$storage = new StorageService('settings.json');
-$auth = new AuthService($storage);
-$originalSettings = $storage->read();
+$authStorage = new StorageService('auth.json');
+$auth = new AuthService(new StorageService('settings.json'), $authStorage);
+$originalAuth = $authStorage->read();
 
 $checks = [];
 
 try {
     $now = time();
-    $testSettings = $originalSettings;
-    $testSettings['auth']['emails'] = ['admin@example.com', 'helper@example.com'];
-    $testSettings['auth']['invites'] = [
-        [
-            'email' => 'pending@example.com',
-            'createdAt' => $now,
-            'expiresAt' => $now + 3600,
-            'createdBy' => 'admin@example.com',
+    $testAuth = [
+        'emails' => ['admin@example.com', 'helper@example.com'],
+        'invites' => [
+            [
+                'email' => 'pending@example.com',
+                'createdAt' => $now,
+                'expiresAt' => $now + 3600,
+                'createdBy' => 'admin@example.com',
+            ],
         ],
     ];
-    unset($testSettings['auth']['email']);
 
-    if (!$storage->write($testSettings)) {
-        throw new RuntimeException('Konnte Admin-Testsettings nicht schreiben');
+    if (!$authStorage->write($testAuth)) {
+        throw new RuntimeException('Konnte Admin-Testdaten nicht schreiben');
     }
 
     seedAuthenticatedApiSession('admin@example.com');
@@ -104,7 +104,7 @@ try {
     $checks['remove_admin_email self-delete keeps remaining admin in snapshot'] = ($removeSelfResponse['json']['emails'] ?? []) === ['helper@example.com']
         && $auth->getAdminEmails() === ['helper@example.com'];
 } finally {
-    $storage->write($originalSettings);
+    $authStorage->write($originalAuth);
     resetAdminApiSession();
 }
 

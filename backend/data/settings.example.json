@@ -30,10 +30,6 @@
         "narrowBackgroundOverlayBlurStrength": 24,
         "narrowContentShadow": true
     },
-    "auth": {
-        "emails": [""],
-        "invites": []
-    },
     "legal": {
         "enabled": false,
         "displayStyle": "subtleButtons",

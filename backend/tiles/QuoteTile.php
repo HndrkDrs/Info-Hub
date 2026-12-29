@@ -24,6 +24,14 @@ class QuoteTile extends TileBase {
     public function getDescription(): string {
         return 'Zitat oder Bibelvers mit optionaler Quellenangabe';
     }
+
+    public function getIcon(): string {
+        return '💬';
+    }
+
+    public function getDefaultData(): array {
+        return ['quote' => 'Zitat hier eingeben...'];
+    }
     
     public function getFieldMeta(): array {
         return [

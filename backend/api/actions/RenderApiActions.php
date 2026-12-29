@@ -4,21 +4,6 @@ class RenderApiActions implements ApiActionGroupInterface {
 
     public function register(ApiContext $context, ApiResponder $responder): array {
         return [
-            'render_tile_html' => static function() use ($context, $responder): void {
-                $tileData = $context->readArrayPayload('tile', 'tile');
-                if (empty($tileData) || empty($tileData['type'])) {
-                    throw new InvalidArgumentException('Tile-Daten mit type erforderlich');
-                }
-
-                $html = $context->generatorService()->renderSingleTile($tileData);
-                if ($html === null) {
-                    $responder->json(['success' => false, 'error' => 'Unbekannter Tile-Typ'], 400);
-                    return;
-                }
-
-                $responder->success(['html' => $html]);
-            },
-
             'render_all_tiles_html' => static function() use ($context, $responder): void {
                 $responder->success([
                     'contractVersion' => RenderContract::RENDERED_TILE_VERSION,

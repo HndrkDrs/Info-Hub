@@ -1,329 +1,63 @@
-# Testing-Checkliste - Info-Hub
-
-> Manuelle Testschritte für alle Features
-
-## Automatisierte Test-Suite
-
-Der maschinenbedienbare Einstieg fuer automatisierte Tests ist `tests/run.php`.
-
-Beispiele:
-
-```bash
-php tests/run.php --list
-php tests/run.php --suite=contracts
-php tests/run.php --suite=unit
-php tests/run.php --suite=render,api --format=json
-php tests/run.php --test=section-render-contract
-php tests/run.php --suite=e2e
-```
-
-Wrapper:
-
-```powershell
-./scripts/test.ps1 --suite=contracts
-```
-
-```bash
-./scripts/test.sh --suite=contracts
-```
-
-Aktuelle Suite-Tags:
-
-- `unit`: isolierte Helper-/Contract-Tests ohne Storage-, Session-, HTTP- oder Browser-Kontext
-- `smoke`: schnelle Render-/Editor-Grundchecks
-- `contracts`: explizite Generator-/API-/V2-Rendervertraege
-- `integration`: Service- und Workflow-Tests
-- `render`: HTML-/CSS-/Canvas-Renderpfade
-- `api`: API-Endpunkte und deren Vertraege
-- `editor`: Editor-spezifische Regressionen
-- `backup`: Backup-/Restore-Workflows
-- `auth`: Login-/Code-/Session-Vertraege des AuthService
-- `upload`: Upload-Validierung sowie Media-List/Delete-Vertraege
-- `settings`: SettingsService- und Settings-Endpoint-Vertraege
-- `crud`: Tile-CRUD-Endpunkte gegen TileService
-- `service`: Service-zentrierte Vertraege ohne UI/Browser
-
-Die Suite-Zuordnung wird in `tests/manifest.php` gepflegt.
-
-Manuelle Browser-/E2E-Szenarien sind jetzt ebenfalls zentral registriert und werden ueber `php tests/run.php --suite=e2e` als Schrittlisten aus `tests/e2e/*.md` ausgegeben.
-
-## 🔐 Authentifizierung
-
-### Login-Flow
-- [x] Login-Seite öffnen (`/backend/login.php`)
-- [x] Security-Banner wird angezeigt (bei DEBUG_MODE oder fehlendem HTTPS)
-- [x] Security-Banner kann geschlossen werden (×-Button)
-- [x] Ungültige Email → Fehlermeldung
-- [x] Falsche Email (nicht hinterlegte) → "Email-Adresse nicht berechtigt" (Fix Security: gleiche Meldung wie bei korrekter Email: Falls die Email korrekt ist, wurde ein Code versendet)
-- [x] Richtige Email → Code wird gesendet / angezeigt (DEBUG_MODE)
-- [x] Code-Eingabe-Feld erscheint
-- [x] Falscher Code 3x → 10 Minuten Sperre (off by one in der Anzeige gefixt)
-- [x] Richtiger Code → Redirect zu v2/editor.php
-- [x] Auch ein neu generierter Code wird beim 10 Minuten Lockout abgelehnt (Rate limiting Bypas wird verhindert)
-
-### Legacy Redirect
-- [ ] Aufruf von `/backend/editor.php` leitet mit gültiger Session direkt zu `/backend/v2/editor.php` weiter
-- [ ] Es erscheint kein Classic-Dialog mehr
-- [ ] Der V2-Editor bleibt nach dem Redirect vollständig bedienbar
-
-### Session-Management
-- [x] Session-Timer im Header sichtbar
-- [x] Timer zählt runter
-- [ ] Bei < 5 Minuten: Session-Dialog erscheint
-- [ ] "Session verlängern" → Timer reset auf 60min
-- [ ] "Abmelden" → Redirect zu login.php
-- [ ] Aktivität (Speichern) → Session automatisch verlängert
-- [ ] Nach Timeout → Redirect zu login.php mit "expired" Meldung
-- [x] Security-Meldung im Header wird angezeigt (bei DEBUG_MODE oder fehlendem HTTPS)
-
-### Logout
-- [ ] Logout-Button funktioniert
-- [ ] Session wird beendet
-- [ ] Redirect zu login.php
-
----
-
-## 📝 Editor - Grundfunktionen
-
-### Tile-Übersicht
-- [ ] Alle Tiles werden geladen
-- [ ] Tiles sind nach Position sortiert
-- [ ] Tile-Karten zeigen: Typ, Titel, Position, Größe
-- [ ] Drag-Handle sichtbar (Vorbereitung für D&D)
-
-### Tile erstellen
-- [ ] "+ Neue Kachel" Button funktioniert
-- [ ] Modal öffnet sich
-- [ ] Typ-Auswahl vorhanden (5 Typen)
-- [ ] Felder ändern sich je nach Typ
-- [ ] Pflichtfelder werden validiert
-- [ ] "Speichern" erstellt neue Tile
-- [ ] Tile erscheint in der Liste
-
-### Tile bearbeiten
-- [ ] Edit-Button (✏️) öffnet Modal
-- [ ] Bestehende Daten werden geladen
-- [ ] Änderungen speichern funktioniert
-- [ ] Modal schließt nach Speichern
-
-### Tile duplizieren
-- [ ] Duplicate-Button (📋) funktioniert
-- [ ] Neue Tile mit Kopie der Daten
-- [ ] Position ist höher als Original
-
-### Tile löschen
-- [ ] Delete-Button (🗑️) zeigt Bestätigung
-- [ ] "OK" löscht Tile
-- [ ] "Abbrechen" behält Tile
-
----
-
-## 🧱 Tile-Typen
-
-### Infobox-Tile
-- [ ] Erstellen mit Titel und Beschreibung
-- [ ] "Titel anzeigen" Checkbox funktioniert
-- [ ] Mit showTitle=true → Titel im Output
-- [ ] Mit showTitle=false → Kein Titel im Output
-- [ ] Markdown in Beschreibung wird interpretiert
-
-### Download-Tile
-- [ ] Datei-Upload funktioniert (PDF, DOCX, XLSX, ZIP)
-- [ ] Maximalgröße 50MB wird geprüft
-- [ ] Falscher Dateityp → Fehler
-- [ ] Download-Button erscheint
-- [ ] Button-Text anpassbar
-- [ ] Download funktioniert
-
-### Bild-Tile
-- [ ] Bild-Upload funktioniert (JPG, PNG, GIF, WebP)
-- [ ] Maximalgröße 5MB wird geprüft
-- [ ] Vorschau im Editor
-- [ ] Lightbox-Option ein/aus
-- [ ] Bei Lightbox=true → Klick öffnet Lightbox
-- [ ] Link-Option statt Lightbox
-- [ ] Caption wird angezeigt
-
-### Link-Tile
-- [ ] URL-Feld validiert URLs
-- [ ] Link-Text anpassbar
-- [ ] "Externer Link" Checkbox
-- [ ] Bei external=true → target="_blank"
-- [ ] Beschreibung optional
-
-### Iframe-Tile
-- [ ] URL-Feld für Embed-URL
-- [ ] HTTP-Warnung bei nicht-HTTPS URLs
-- [ ] **Inline-Modus:**
-  - [ ] Iframe wird direkt angezeigt
-  - [ ] Seitenverhältnis wählbar (16:9, 4:3, 1:1, custom)
-  - [ ] Custom-Höhe nur bei "custom" aktiv
-- [ ] **Modal-Modus:**
-  - [ ] Button "Formular öffnen" erscheint
-  - [ ] Klick öffnet Modal mit Iframe
-  - [ ] Mit showTitle=true → Titel im Modal-Header
-  - [ ] Mit showTitle=false → Kein Titel im Modal
-  - [ ] Modal schließen (×, ESC, außerhalb klicken)
-
----
-
-## 🎨 Tile-Styling
-
-### Größe
-- [ ] 1x1, 1x2, 2x1, 2x2 wählbar
-- [ ] Größe wirkt sich auf Grid aus
-
-### Style
-- [ ] "Flat" → Transparenter Hintergrund
-- [ ] "Card" → Weißer Hintergrund mit Schatten
-
-### Farbschema
-- [ ] "Default" → Standard-Styling
-- [ ] "Weiß" → Weißer Hintergrund
-- [ ] "Akzent 1/2/3" → Farbiger Hintergrund
-- [ ] Text-Kontrast wird automatisch angepasst (WCAG)
-
----
-
-## ⚙️ Einstellungen
-
-### Site-Einstellungen
-- [ ] Settings-Button (⚙️) öffnet Modal
-- [ ] Seiten-Titel änderbar
-- [ ] Header-Bild upload
-- [ ] Header-Bild entfernen
-- [ ] Speichern aktualisiert Daten
-
-### Theme-Einstellungen
-- [ ] Hintergrundfarbe (Color-Picker)
-- [ ] Primär-Akzentfarbe
-- [ ] Akzentfarbe 2, 3, 4
-- [ ] Farben werden gespeichert
-
-### Footer
-- [ ] Footer-Text editierbar
-- [ ] Mehrzeilig möglich (Textarea)
-- [ ] HTML wird escaped
-
----
-
-## 👁️ Preview & Publish
-
-### Preview
-- [ ] Preview-Button öffnet Vorschau
-- [ ] Vorschau zeigt aktuelle Tiles
-- [ ] Vorschau aktualisiert sich bei Speichern
-- [ ] Vorschau in neuem Tab/Fenster
-
-### Publish
-- [ ] Publish-Button (🚀) funktioniert
-- [ ] Bestätigungsdialog erscheint
-- [ ] index.html wird generiert
-- [ ] "Veröffentlicht"-Badge im Header
-- [ ] Link zur veröffentlichten Seite
-
----
-
-## 🌐 Frontend (Generierte Seite)
-
-### Basis-Darstellung
-- [ ] index.html lädt korrekt
-- [ ] Alle Tiles werden angezeigt
-- [ ] Sortierung nach Position
-- [ ] Header mit Bild (falls konfiguriert)
-- [ ] Footer-Text korrekt
-- [ ] Responsive auf Mobile
-
-### Interaktionen
-- [ ] Lightbox für Bilder funktioniert
-- [ ] Lightbox schließen (×, ESC, außerhalb)
-- [ ] Download-Buttons laden Dateien
-- [ ] Links öffnen (extern in neuem Tab)
-- [ ] Iframe-Modal öffnet/schließt
-
-### Embedding-Parameter
-- [ ] `?embedded=true` → Header/Footer versteckt
-- [ ] `?style=clean` → Transparenter Hintergrund
-- [ ] `?style=minimalbox` → Alle Tiles weiß
-- [ ] Kombination funktioniert
-
----
-
-## 🔒 Security
-
-### CSRF-Schutz
-- [ ] Token wird bei Login generiert
-- [ ] API-Calls enthalten Token
-- [ ] Fehler bei fehlendem/falschem Token
-- [ ] Token im JavaScript verfügbar
-
-### Security-Warnungen
-- [ ] **Login-Seite:**
-  - [ ] Banner bei DEBUG_MODE aktiv
-  - [ ] Banner bei fehlendem HTTPS (Production)
-  - [ ] Banner bei display_errors aktiv
-  - [ ] Banner kann geschlossen werden
-- [ ] **Editor:**
-  - [ ] Badge im Header bei Warnungen
-  - [ ] Tooltip zeigt Details
-- [ ] **Login-Email:**
-  - [ ] Sicherheitsinfos am Ende der Email
-
-### .htaccess
-- [ ] /backend/data/ nicht direkt aufrufbar
-- [ ] /backend/logs/ nicht direkt aufrufbar
-- [ ] JSON-Dateien nicht aufrufbar
-- [ ] /backend/core/*.php nicht aufrufbar
-- [ ] /backend/tiles/*.php nicht aufrufbar
-
----
-
-## 📱 Responsive Design
-
-### Desktop (> 1024px)
-- [ ] 4-Spalten Grid
-- [ ] Sidebar/Modal gut platziert
-
-### Tablet (768px - 1024px)
-- [ ] 2-Spalten Grid
-- [ ] Touch-freundliche Buttons
-
-### Mobile (< 768px)
-- [ ] 1-Spalte Grid
-- [ ] Modal nimmt volle Breite
-- [ ] Hamburger-Menü (falls vorhanden)
-
----
-
-## 🐛 Edge Cases
-
-### Leere Zustände
-- [ ] Keine Tiles → "Noch keine Kacheln" Hinweis
-- [ ] Kein Header-Bild → Kein Header-Bereich
-
-### Fehlerbehandlung
-- [ ] Server offline → Fehlermeldung
-- [ ] Upload zu groß → Fehlermeldung
-- [ ] Ungültiger Dateityp → Fehlermeldung
-- [ ] Session abgelaufen → Redirect mit Meldung
-
-### Browser-Kompatibilität
-- [ ] Chrome (aktuell)
-- [ ] Firefox (aktuell)
-- [ ] Safari (aktuell)
-- [ ] Edge (aktuell)
-
----
-
-## ✅ Checkliste für Release
-
-- [ ] DEBUG_MODE = false in `backend/config.php`
-- [ ] HTTPS aktiviert
-- [ ] setup.php gelöscht
-- [ ] Alle Ordner-Berechtigungen korrekt
-- [ ] Backup erstellt
-- [ ] Finale Tests auf Production-Server
-
----
-
-*Checkliste Version: 1.0 | Januar 2026*
+# Manuelle Testcheckliste - Info-Hub
+
+> Vor einem Release im Browser durchgehen. Automatisierte Tests: [tests/README.md](../tests/README.md) (`php tests/run.php`).
+
+Die Kernabläufe sind zusätzlich als E2E-Szenarien in `tests/e2e/` hinterlegt (`php tests/run.php --suite=e2e`).
+
+## Login und Sitzung
+
+- [ ] Login-Seite zeigt bei `DEBUG_MODE` oder ohne HTTPS einen Warnhinweis, der sich schließen lässt
+- [ ] Unbekannte Adresse bekommt dieselbe Antwort wie eine bekannte („Falls die Email korrekt ist, wurde ein Code versendet“)
+- [ ] Richtiger Code führt zu `backend/v2/editor.php`
+- [ ] Falscher Code zeigt die verbleibenden Versuche; nach 3 Fehlversuchen 10 Minuten Sperre, auch mit neuem Code oder neuer Session
+- [ ] `/backend/editor.php` leitet auf den V2-Editor weiter
+- [ ] Session-Zeit in der Kopfleiste zählt herunter; Aktivität setzt sie zurück; nach Ablauf Weiterleitung zum Login
+- [ ] Abmelden beendet die Session
+
+## Kacheln
+
+- [ ] „+“ zwischen Kacheln öffnet die Typ-Auswahl; jeder Typ lässt sich einfügen
+- [ ] Doppelklick und ✏️ öffnen das Formular; Speichern übernimmt die Änderung im Canvas
+- [ ] Speichern mit leerem Pflichtfeld zeigt den konkreten Grund (z.B. „Titel ist erforderlich“)
+- [ ] Größe, Stil und Farbe in der Toolbar wirken sofort
+- [ ] Drag & Drop ändert die Reihenfolge dauerhaft (nach Neuladen prüfen)
+- [ ] Rechtsklick: Ausblenden, Zeitsteuerung, Duplizieren, Löschen funktionieren
+- [ ] Tastenkürzel N, Enter, Strg+D, Entf, Esc wirken auf die ausgewählte Kachel, nicht in Eingabefeldern oder offenen Formularen
+- [ ] Löschen einer Kachel mit Inhalt fragt nach (Löschen vorausgewählt, Ausblenden möglich, Esc bricht ab); unveränderte neue Kachel wird direkt gelöscht
+- [ ] Ausgeblendete Kachel fehlt in der veröffentlichten Seite; zeitgesteuerte erscheint/verschwindet zum eingestellten Zeitpunkt
+- [ ] Abschnitt mit Hintergrundbild und Trenner werden im Editor und auf der Seite gleich dargestellt
+
+## Uploads
+
+- [ ] Bild (JPG/PNG/GIF/WebP bis 5 MB) und Download (PDF/DOCX/XLSX/PPTX/ZIP bis 50 MB) lassen sich hochladen
+- [ ] Zu große Datei oder falscher Typ ergibt eine verständliche Fehlermeldung
+- [ ] Medienauswahl zeigt vorhandene Dateien, Löschen entfernt sie
+
+## Einstellungen
+
+- [ ] Titel, Footer, Header-Bild (inkl. Ausschnitt) und Farben werden gespeichert und im Canvas angezeigt
+- [ ] Schmales Layout mit Farbe, Verlauf und Bild als Hintergrund
+- [ ] Impressum/Datenschutz als Link und als eigener Text; `/impressum` und `/datenschutz` funktionieren
+- [ ] Admin einladen, Einladung annehmen, Admin entfernen; der letzte Admin lässt sich nicht entfernen
+
+## Vorschau, Veröffentlichen, Backups
+
+- [ ] Vorschau zeigt den aktuellen Stand
+- [ ] Veröffentlichen erzeugt `index.html` und legt ein Backup an
+- [ ] „Letzte Veröffentlichung zurücknehmen“ stellt den vorherigen Stand her
+- [ ] Backup-Verwaltung: Ansehen, Export (ZIP), Restore in allen drei Modi, Löschen
+- [ ] Restore ändert die Admin-Liste nicht
+
+## Veröffentlichte Seite
+
+- [ ] Lightbox, Iframe-Modal, Akkordeon, Countdown und Kontakt-Anzeige funktionieren; Schließen per ×, ESC und Klick daneben
+- [ ] `?embedded=true`, `?style=clean`, `?style=minimalbox` und Kombinationen
+- [ ] Darstellung auf Handy, Tablet und Desktop
+- [ ] Aktuelle Versionen von Chrome, Firefox, Safari, Edge
+
+## Server
+
+- [ ] `backend/data/`, `backend/logs/`, `backend/archive/`, `*.json` sowie `backend/core/` und `backend/tiles/` sind per URL nicht abrufbar
+- [ ] `DEBUG_MODE = false` in `backend/config.php`, HTTPS aktiv
+- [ ] `setup.php` ist gelöscht
+- [ ] Schreibrechte stimmen (Editor zeigt sonst einen Warnhinweis)

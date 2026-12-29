@@ -1,184 +1,162 @@
-﻿# Systemarchitektur - Info-Hub
+﻿# Architektur - Info-Hub
 
-> Technische Dokumentation für Entwickler und Administratoren
+> Für Entwickler: wie das System aufgebaut ist und wo Erweiterungen hingehören.
 
-## Übersicht
+## Grundidee
 
-Info-Hub ist ein file-based CMS ohne Datenbank. Die Architektur folgt dem Prinzip der strikten Trennung von Layout, Logic und Services.
+Info-Hub ist ein dateibasiertes CMS ohne Datenbank, Framework und Build-Schritt. Redakteure bearbeiten Kacheln (Tiles) im Editor unter `backend/v2/editor.php`; beim Veröffentlichen erzeugt der Server daraus eine statische `index.html`. Besucher bekommen nur diese Datei, PHP läuft für sie nicht.
 
-Der kanonische Redaktionspfad ist `backend/v2/editor.php`. `backend/editor.php` dient nur noch als Kompatibilitaets-Redirect auf V2 und enthaelt keine eigene Editor-Implementierung mehr.
+`backend/editor.php` ist nur noch ein Redirect für alte Links auf den V2-Editor.
 
-## Schichtenarchitektur
+## Laufzeitdaten
 
-`
+Alles Veränderliche liegt außerhalb des Codes und wird über `backend/core/RuntimePaths.php` adressiert:
 
-   Frontend (v2/editor.php, editor.php legacy, index.html)    UI Layer
+| Pfad | Inhalt |
+|---|---|
+| `index.html` | veröffentlichte Seite |
+| `backend/data/tiles.json` | Kacheln |
+| `backend/data/settings.json` | Seite, Theme, Rechtstexte |
+| `backend/data/auth.json` | Admin-Adressen und offene Einladungen |
+| `backend/data/login_throttle.json` | Login-Sperren (gehashte IPs/Adressen) |
+| `backend/media/` | Uploads (`images`, `downloads`, `header`, `backgrounds`) |
+| `backend/archive/` | Backups |
+| `backend/logs/` | `app.log` |
 
-   API (Dispatcher + Action-Gruppen)   Dünne Wrapper + CSRF
+`auth.json` ist bewusst von `settings.json` getrennt: Backups enthalten keine Zugänge, ein Restore kann also keine entfernten Admins zurückbringen. Installationen, deren Admins noch in `settings.json` stehen, migriert `AuthService` beim ersten Zugriff automatisch.
 
-   Services (TileService, Auth...)      Business Logic
+Tests setzen `INFOHUB_RUNTIME_ROOT`, um alle Pfade in eine Sandbox umzulenken. Das wirkt nur in CLI-Prozessen, nie bei Web-Requests.
 
-   Storage (StorageService)             JSON File I/O
+## Schichten
 
-`
-
-## Modulares Tile-System
-
-Neue Tile-Typen werden durch einfaches Hinzufügen von Dateien in `/backend/tiles/` registriert:
-
+```text
+Entry-Points     login.php, setup.php, backup.php, v2/editor.php, api/endpoints.php
+      │          laden bootstrap.php (Config, Autoloader, Session)
+      ▼
+AppContainer     Composition Root: erzeugt Services lazy, einmal pro Request
+      │
+      ▼
+API              endpoints.php prüft Auth, Methode, CSRF und verteilt an
+      │          api/actions/*ApiActions.php (Tiles, Render, Settings, Upload, Admin, Backup, System)
+      ▼
+Services         TileService, GeneratorService, SettingsService, AuthService, BackupService, ...
+      │
+      ▼
+StorageService   JSON lesen/schreiben in backend/data/
 ```
 
-Die Laufzeit-Registry fuer diese Tile-Typen wird zentral ueber `backend/core/TileRegistry.php` aufgebaut. Services wie `TileService` und `GeneratorService` greifen damit nicht mehr direkt auf einen globalen Registry-Zustand zu.
-/backend/tiles/
-├── _registry.php      # Auto-Import
-├── TileBase.php       # Abstrakte Basis (siehe Anleitung dort!)
-├── XyzTile.php        # Tile-Logik (Pflicht)
-├── XyzTile.css        # Tile-spezifisches CSS (Optional)
-└── XyzTile.js         # Tile-spezifisches JavaScript (Optional)
-```
+Klassen lädt `backend/core/autoload.php` bei Bedarf: eine Klasse pro Datei, Dateiname gleich Klassenname, in `core/`, `tiles/`, `api/` oder `api/actions/`. Auf Linux zählt dabei die Groß-/Kleinschreibung.
 
-### Neuen Tile-Typ erstellen
-
-1. **XyzTile.php** erstellen - von TileBase erben, abstrakte Methoden implementieren
-2. **XyzTile.css** erstellen (optional) - wird automatisch in `<style>` eingebunden
-3. **XyzTile.js** erstellen (optional) - wird automatisch in `<script>` eingebunden
-4. Falls JS eine Init-Funktion braucht: `getInitFunction()` überschreiben
-
-Siehe ausführliche Dokumentation in `TileBase.php`.
-
-### Vorhandene Tile-Typen
-
-| Tile | CSS | JS | Beschreibung |
-|------|-----|----|--------------|
-| InfoboxTile | - | - | Text mit Titel |
-| DownloadTile | - | - | Datei-Download |
-| ImageTile | ✓ | ✓ | Bild mit Lightbox |
-| LinkTile | - | - | Externer Link |
-| IframeTile | ✓ | ✓ | Eingebettete Formulare |
-| CountdownTile | ✓ | ✓ | Countdown zu Datum |
-| ContactTile | ✓ | ✓ | Kontakt mit Anti-Spam |
-| QuoteTile | ✓ | - | Zitat/Bibelvers |
-| AccordionTile | ✓ | ✓ | Auf-/zuklappbare Bereiche |
-| QuoteTile | ✓ | - | Zitat/Bibelvers |
+Action-Gruppen sind dünne Wrapper: Parameter lesen, Service aufrufen, Ergebnis über `ApiResponder` ausgeben. Fachlogik gehört in die Services. Fehlerantworten haben immer die Form `{success: false, error, errors?}`, Details in [api.md](api.md).
 
 ## Services
 
 | Service | Verantwortung |
-|---------|---------------|
-| TileService | CRUD-Operationen für Tiles |
-| TileRegistry | Discovery, Lookup und Instanziierung von Tile-Typen |
-| GeneratorService | HTML-Generierung |
-| BackupService | Paket-Backups, Export, Restore und Publish-/Quick-Restore-Orchestrierung |
-| AuthService | Email-Code-Auth + Session |
-| SettingsService | Laden, Maskieren, Validieren und Speichern globaler Settings |
-| StorageService | JSON File-Operationen |
-| UploadService | Datei-Upload & Validierung |
-| LogService | Zentrales Logging |
-| SecurityHelper | Debug/HTTPS-Warnungen |
+|---|---|
+| `TileService` | Tile-CRUD, Positionen |
+| `TileRegistry` | findet Tile-Klassen und instanziiert sie |
+| `GeneratorService` | rendert Kacheln, Abschnitte, Vorschau und `index.html` |
+| `RenderContract` | Feldnamen der Render-Payloads zwischen Server und Editor |
+| `SettingsService` | Settings laden, validieren, speichern |
+| `AuthService` | Login per Email-Code, Admins, Einladungen, Session |
+| `LoginThrottle` | sessionübergreifende Sperre je IP, Code-Limit je Adresse |
+| `BackupService` | Paket-Backups, Export, Restore, Publish und Quick-Restore |
+| `UploadService` | Upload-Validierung, Medien auflisten und löschen |
+| `ConfigService` | schreibt Werte zurück in `config.php` (z.B. Absender-Adresse) |
+| `StorageService` | JSON-Datei-I/O |
+| `LogService` | Logging mit Rotation bei 5 MB |
+| `SecurityHelper` | Sicherheitswarnungen, Rechtstext-Sanitizing, Rechteprüfung |
+| `StyleValues` | gemeinsame Regeln für Farben, Prozentwerte und Bildhintergründe mit Overlay (Abschnitt, schmales Layout, Iframe-Modal) |
+| `MediaPathHelper` | prüft und findet Pfade unter `/backend/media/` |
 
-## Globale Settings
+## Tile-System
 
-Die `settings.json` enthaelt neben `site`, `theme` und `auth` auch einen `legal`-Block:
+`TileRegistry` lädt jede Datei `backend/tiles/*Tile.php`, deren Klasse von `TileBase` erbt. Der Typ-Schlüssel ist der Klassenname ohne `Tile` in Kleinbuchstaben (`InfoboxTile` → `infobox`). Eine Registrierung von Hand gibt es nicht.
 
-```json
-"legal": {
-   "enabled": false,
-   "displayStyle": "subtleButtons",
-   "imprint": { "mode": "off", "link": "", "text": "" },
-   "privacy": { "mode": "off", "link": "", "text": "" }
-}
-```
+Alles, was Editor und Generator über einen Typ wissen, kommt aus seiner Klasse; der Editor-Code enthält keine Typ-Listen. Eine Tile-Klasse liefert:
 
-- `GeneratorService` rendert daraus dezente Footer-Aktionen sowie optional ein Vollbild-Modal fuer eigene Rechtstexte.
-- `SecurityHelper` normalisiert und sanitisiert Legal-Texte zentral, damit Link- und Text-Modus dieselben Regeln nutzen.
-- `SettingsService` kapselt die Persistenz des `legal`-Blocks, damit V2-Editor und API-Endpunkte denselben fachlichen Pfad verwenden.
+| Methode | Zweck |
+|---|---|
+| `getName()`, `getDescription()`, `getIcon()` | Anzeige in der Typ-Auswahl |
+| `getFieldMeta()` | Formularfelder inkl. Gruppen und bedingter Felder (`visibleWhen`, `panel`), Details im Kommentar in `TileBase` |
+| `validate(array $data)` | Liste von Fehlermeldungen, leer = gültig |
+| `render(array $data)` | HTML-Fragment der Kachel |
+| `getDefaultData()` | Startwerte neuer Kacheln; bleibt ein Pflichtfeld leer, öffnet der Editor zuerst das Formular |
+| `isFullWidth()`, `hasColorOption()` | Layout-Kachel ohne Größe/Stil; ob die Toolbar eine Farbauswahl zeigt |
+| `getWrapperClasses(array $data)` | zusätzliche CSS-Klassen am Wrapper |
+| `getCSS()`, `getJS()`, `getInitFunction()`, `getPageMarkup()` | Styling, Verhalten und einmaliges Seiten-Markup (z.B. Lightbox) |
 
-## Bootstrap und Composition Root
+`TileBase::getEditorDefinition()` fasst das für den Editor zusammen (`V2_CONFIG.tileTypes`, `get_tile_types`). Liegen `XyzTile.css` oder `XyzTile.js` neben der Klasse, bindet `TileBase` sie automatisch in die generierte Seite und den Editor ein.
 
-- `backend/bootstrap.php` ist der gemeinsame Einstieg fuer Backend-Entry-Points.
-- Der Bootstrap laedt Config, Session und die benoetigten Service-Dateien.
-- `backend/core/AppContainer.php` bildet die request-lokale Composition Root fuer Entry-Points wie `login.php`, `backup.php`, `editor.php`, `v2/editor.php`, `setup.php` und `api/endpoints.php`.
-- Shared-Serviceinstanzen wie `AuthService`, `TileService`, `GeneratorService`, `SettingsService` und `BackupService` werden dort lazy pro Request bereitgestellt statt in jedem Entry-Point neu verdrahtet.
-- `backend/api/endpoints.php` ist jetzt nur noch der Dispatcher fuer Auth, CSRF, Context-Aufbau und Action-Auswahl.
-- Die API-Logik ist in gruppierte Handler unter `backend/api/actions/*.php` zerlegt, etwa fuer Tiles, Render-Pfade, Settings, Uploads, Admin- und Backup-Actions.
+### Neuen Tile-Typ hinzufügen
 
-## V2 Render-Vertrag
+1. `backend/tiles/XyzTile.php` anlegen, von `TileBase` erben, die abstrakten Methoden und `getFieldMeta()` implementieren. Als Vorlage eignet sich `InfoboxTile.php`.
+2. Optional `getIcon()`, `getDefaultData()` und weitere Metadaten-Methoden überschreiben.
+3. Optional `XyzTile.css` und `XyzTile.js` daneben legen.
 
-- `backend/core/RenderContract.php` ist die zentrale Shape-Definition fuer den parallelen Render-Vertrag zwischen `GeneratorService`, `backend/v2/editor.php`, den Render-Endpoints und `assets/js/v2/canvas.js`.
-- `RenderContract::CANVAS_SECTION_KEYS` und `RenderContract::RENDERED_TILE_KEYS` definieren die kanonischen Felder der V2-Section- und Tile-Payloads.
-- Die Contract-Tests unter `tests/test_section_layout.php`, `tests/test_render_canvas_layout_endpoint.php` und `tests/test_render_all_tiles_html_endpoint.php` pruefen diese Definition direkt gegen die Runtime.
+Weitere Dateien müssen nicht angepasst werden; `tests/integration/test_tile_definitions.php` prüft die Metadaten aller Typen.
 
-## Editor-Status
+Sonderfall Abschnitt: Eine `section`-Kachel beginnt einen neuen Abschnitt mit eigenem Hintergrund und eigener Sichtbarkeit; `GeneratorService::renderCanvasSections()` gruppiert die Kacheln entsprechend. Diese Abschnitts-Logik steckt noch direkt in `GeneratorService` und `canvas.js`.
 
-- `backend/v2/editor.php` ist der Standard-Editor nach dem Login und die Zielrichtung fuer weitere Editor-Features.
-- `backend/editor.php` bleibt nur als Redirect fuer alte Bookmarks oder direkte Aufrufe bestehen.
-- Eigene Classic-Assets und Classic-UI-Logik wurden entfernt.
+## Rendering
 
-## Backup- und Publish-Flow
+Es gibt genau einen Renderpfad. `GeneratorService` erzeugt das HTML für:
 
-Das Backup-System folgt seit dem Paket-Backup-Umbau einem klaren Ablauf:
+- die veröffentlichte `index.html` und die Vorschau,
+- den Editor-Canvas, der dieselben Fragmente über `render_all_tiles_html` und `render_canvas_layout` lädt.
 
-1. `endpoints.php` waehlt die passende Backup-Action-Gruppe und delegiert Publish und Restore an `BackupService`.
-2. `BackupService::publishCurrentState()` erstellt vor jeder Veröffentlichung ein Paket-Backup.
-3. Danach schreibt `GeneratorService::generate()` die neue `index.html`.
-4. Der Quick-Restore-Status der Session wird ebenfalls im `BackupService` verwaltet.
+Die Payloads dieser Endpunkte sind in `RenderContract` festgelegt; Contract-Tests vergleichen Endpunkt und Generator direkt.
 
-Restore-Modi:
+Die `index.html` ist eine einzige, eigenständige Datei; CSS und JS werden beim Generieren eingebettet:
 
-- `editor`: stellt `tiles.json`, `settings.json` und gepackte Medien wieder her.
-- `site`: stellt die veröffentlichte `index.html` und gepackte Medien wieder her.
-- `all`: kombiniert beide Wege.
+| Quelle | Inhalt | Auch im Editor-Canvas |
+|---|---|---|
+| `assets/css/shared/` | Styles der Seite | ja, über `get_canvas_css` |
+| `backend/tiles/XyzTile.css`, `.js` | Kachel-Styles und -Verhalten | ja, über `get_canvas_css` / `get_canvas_js` |
+| `assets/js/public/contrast.js`, `legal-modal.js` | Textkontrast, Rechtstexte-Modal | ja, über `get_canvas_js` |
+| `assets/js/public/page.js`, `pull-to-refresh.js`, `scheduled-visibility.js`, `assets/css/public/` | Einbettungs-Parameter, Parallax, Einblend-Animation, Pull-to-Refresh, Zeitsteuerung | nein |
 
-Die Verwaltungsoberfläche in `backend/backup.php` rendert die Karten serverseitig und lädt ihr Styling und Verhalten aus `assets/css/backup.css` und `assets/js/backup.js`.
+Die Dateien in `assets/js/public/` sind klassische Scripts ohne Module; sie landen zusammen in einem `<script>`-Block und teilen sich den globalen Scope.
 
-## Sicherheitsarchitektur
+## Editor-Frontend
 
-`
+`backend/v2/editor.php` rendert das Grundgerüst und übergibt die Startdaten als `window.V2_CONFIG`. `assets/js/v2/boot.js` lädt danach die ES-Module. Eine Import-Map in `editor.php` lenkt alle Importe auf versionierte URLs, damit jedes Modul genau einmal und nach einem Update frisch geladen wird; neue Module gehören deshalb in `$v2Modules`.
 
-   CSRF-Token (alle POST-Requests)   
+| Modul | Aufgabe |
+|---|---|
+| `state.js` | gemeinsamer Zustand (Tiles, Auswahl, Tile-Typen) |
+| `api-client.js` | Requests inkl. CSRF; gibt jede JSON-Antwort zurück, Aufrufer prüfen `success` |
+| `canvas.js` | Canvas, Auswahl, Toolbar, Tastenkürzel, Löschen, Veröffentlichen |
+| `insert.js` | „+“-Indikator zwischen Kacheln und Typ-Auswahl |
+| `drag-drop.js` | Sortieren per Drag & Drop |
+| `edit-modal.js` | Bearbeiten-Formular aus `fieldMeta` |
+| `tile-defaults.js`, `delete-dialog.js` | Startwerte und „hat Inhalt“-Regel, Rückfrage vor dem Löschen |
+| `context-menu.js` | Rechtsklickmenü: Sichtbarkeit, Zeitsteuerung, Duplizieren, Löschen |
+| `settings.js`, `media-picker.js`, `toast.js` | Einstellungen, Medienauswahl, Meldungen |
 
-   Session-Regeneration (nach Login) 
+Die Backup-Verwaltung `backend/backup.php` ist eine eigene Seite mit `assets/css/backup.css` und `assets/js/backup.js`.
 
-   SecurityHelper (Warnings)         
+## Veröffentlichen und Backups
 
-   Rate-Limiting (3 Versuche)        
+1. `generate` ruft `BackupService::publishCurrentState()` auf.
+2. Vorher wird ein Paket-Backup des aktuellen Stands angelegt (Kacheln, Settings, veröffentlichte Seite und die darin verwendeten Medien).
+3. Dann schreibt `GeneratorService::generate()` die neue `index.html`.
+4. Die Session merkt sich das Backup, damit „Letzte Veröffentlichung zurücknehmen“ es wiederherstellen kann.
 
-`
+Restore-Modi: `editor` (Kacheln, Settings, Medien), `site` (veröffentlichte Seite, Medien) oder `all`. `auth.json` bleibt in jedem Modus unberührt.
 
-### SecurityHelper
+## Sicherheit
 
-Zentrale Klasse für Sicherheitsprüfungen:
-
-- isDebugMode() - Prüft ob DEBUG_MODE aktiv
-- isHttps() - Prüft SSL-Verbindung
-- isLocalhost() - Prüft lokale Entwicklung
-- getSecurityStatus() - Sammelt alle Warnungen
-- 
-enderSecurityBadge() - Badge für Editor-Header
-- 
-enderSecurityBanner() - Banner für Login-Seite
-- getEmailSecurityInfo() - Text für Login-Emails
-
-## Datenfluss
-
-`
-User  v2/editor.php (Standard) / editor.php (Legacy)  API (CSRF prüfen)  TileService  StorageService  tiles.json
-                                
-                         LogService (protokolliert)
-`
-
-## Embedding-System
-
-Die generierte index.html unterstützt URL-Parameter:
-
-| Parameter | Wirkung |
-|-----------|---------|
-| ?embedded=true | Header & Footer ausblenden |
-| ?style=clean | Transparenter Hintergrund |
-| ?style=minimalbox | Alle Tiles weiß |
+- Login per Email-Code, kein Passwort. Codes sind 15 Minuten gültig; nach 3 Fehlversuchen wird die IP für 10 Minuten gesperrt, höchstens 5 Code-Mails je Adresse in 15 Minuten.
+- Session-Cookie `HttpOnly`, `SameSite` (Standard `Lax`), `Secure` unter HTTPS, Strict Mode; Session-ID wird nach dem Login erneuert.
+- Schreibende API-Actions verlangen POST und ein CSRF-Token.
+- Uploads werden nach Endung und MIME-Typ geprüft.
+- `.htaccess`-Dateien sperren `backend/data/`, `backend/logs/`, JSON-Dateien und interne PHP-Verzeichnisse.
+- `SecurityHelper` warnt im Login und Editor bei aktivem `DEBUG_MODE`, fehlendem HTTPS oder sichtbaren PHP-Fehlern.
 
 ## Weitere Dokumentation
 
 - [API-Referenz](api.md)
-- [Deployment & Setup](deployment.md)
-- [Feature-Matrix / Nachtraegliches Lastenheft](feature-matrix.md)
+- [Deployment & Wartung](deployment.md)
+- [Feature-Matrix](feature-matrix.md)
+- [Tests](../../tests/README.md)

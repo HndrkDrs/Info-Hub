@@ -1,222 +1,138 @@
 # Info-Hub
 
-**Ultra-schlankes, file-based CMS für schnelle Informationsseiten**
+**Schlankes, dateibasiertes CMS für schnelle Informationsseiten**
 
-![PHP](https://img.shields.io/badge/PHP-7.4+-777BB4?logo=php&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP-8.0+-777BB4?logo=php&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![No Database](https://img.shields.io/badge/Database-None-blue)
 
-## ✨ Features
+Info-Hub erzeugt aus Kacheln eine statische `index.html`. Bearbeitet wird in einem visuellen Editor; Besucher bekommen nur die fertige HTML-Datei. Keine Datenbank, kein Framework, kein Build-Schritt.
 
-- ⚡ **Setup in < 5 Minuten** - Kein kompliziertes Setup
-- 🗃️ **Keine Datenbank** - Nur PHP + JSON
-- 🔐 **Email-Code-Login** - Kein Passwort nötig
-- 👥 **Multi-Admin** - Mehrere Admins per Einladung
-- 🎨 **Visueller Tile-Editor** - Drag & Drop ready
-- 📄 **Statische HTML-Generierung** - Schnell & SEO-freundlich
-- 📱 **Responsive Design** - CSS Grid Layout
-- 🛡️ **CSRF-Schutz** - Sichere API-Calls
-- 🔒 **Security-Warnungen** - Debug-Mode & HTTPS-Checks
+## Funktionen
 
-## 🧱 Tile-Typen
+- **Visueller Editor**: Kacheln einfügen, per Drag & Drop sortieren, Größe, Stil und Farbe direkt am Canvas ändern
+- **Login per Email-Code**: kein Passwort, mehrere Admins per Einladung
+- **Statische Ausgabe**: schnell, cachebar, ohne PHP für Besucher
+- **Backups**: vor jeder Veröffentlichung automatisch, mit Ein-Klick-Rücknahme und Backup-Verwaltung
+- **Sichtbarkeit**: Kacheln manuell ausblenden oder per `showFrom`/`showUntil` zeitgesteuert anzeigen
+- **Design**: Hintergrund- und 3 Akzentfarben, Stil `flat` oder `card`, 5 Farbschemata, automatischer Textkontrast, optional schmales Layout mit eigenem Hintergrund
+- **Rechtliches**: `/impressum` und `/datenschutz` als Link oder eigener Text im Modal
+- **Einbettbar**: per URL-Parameter ohne Header/Footer oder mit transparentem Hintergrund
 
-| Typ | Beschreibung | Felder |
-|-----|--------------|--------|
-| **Infobox** | Texte & Ankündigungen | title, showTitle, description |
-| **Download** | Datei-Downloads | title, showTitle, description, file, buttonText |
-| **Bild** | Fotos mit Lightbox/Link | title, showTitle, image, caption, lightbox, link |
-| **Link** | Externe Verlinkungen | title, showTitle, description, url, linkText, external, showDomain |
-| **Iframe** | Eingebettete Formulare | title, showTitle, url, description, displayMode, aspectRatio |
-| **Countdown** | Countdown zu Datum | title, showTitle, description, targetDate, targetTime, countMode, expiredText, hideOnExpiry |
-| **Kontakt** | Kontaktperson (Anti-Spam) | title, name, role, image, email, phone, showEmailButton, showPhoneButton |
-| **Zitat** | Zitat oder Bibelvers | title, showTitle, quote, source, link |
-| **Separator** | Optischer Trenner | height, showLine, lineWidth, lineStyle |
-| **Akkordeon** | Auf-/zuklappbare Bereiche | title, sections (1-10), singleOpen, autoScroll, defaultOpen, fullRow |
+## Kachel-Typen
 
-### Visibility-Steuerung
+| Typ | Zweck |
+|---|---|
+| Infobox | Texte und Ankündigungen |
+| Download | Datei-Downloads |
+| Bild | Foto mit Lightbox oder Link |
+| Link | Verweis auf externe oder interne Seite |
+| Iframe | eingebettete Formulare und Widgets, inline oder als Modal |
+| Countdown | Countdown zu einem Datum |
+| Kontakt | Kontaktperson, Email/Telefon vor Crawlern verschleiert |
+| Zitat | Zitat oder Bibelvers |
+| Akkordeon | auf- und zuklappbare Bereiche |
+| Trenner | optischer Abstand oder Linie |
+| Abschnitt | beginnt einen Bereich mit eigenem Hintergrund und eigener Sichtbarkeit |
 
-Alle Tiles unterstützen:
-- **Manuelles Verstecken** - Tile wird NICHT exportiert
-- **Zeitsteuerung** - `showFrom` / `showUntil` für automatisches Ein-/Ausblenden
+Neue Typen sind eine einzelne PHP-Klasse in `backend/tiles/`, siehe [Architektur](docs/dev/architecture.md#neuen-tile-typ-hinzufügen).
 
-## 🎨 Design-Features
+## Anforderungen
 
-- **4 Akzentfarben** - Primär + 3 weitere
-- **2 Tile-Styles** - Flat (transparent) oder Card (mit Schatten)
-- **5 Farbschemata** - Default, White, Accent1-3
-- **WCAG-Kontrast** - Automatische Textfarben-Anpassung
-- **Sticky Footer** - Immer am unteren Rand
-- **Rechtsrouten** - `/impressum` und `/datenschutz` öffnen Modal oder leiten weiter
+- PHP 8.0+ mit `mail()` und den Erweiterungen `fileinfo` und `dom` (Standard); optional `gd` (Bild-Platzhalter), `zip` (Backup-Export), `mbstring`
+- Apache mit `mod_rewrite` und erlaubten `.htaccess`-Dateien. Die Zugriffssperren für `backend/data/` und `backend/logs/` stehen nur in `.htaccess`; auf nginx müssen sie von Hand nachgebaut werden, sonst sind Admin-Adressen und Logs öffentlich lesbar.
+- Schreibrechte für `backend/data/`, `backend/media/`, `backend/logs/`, `backend/archive/` und das Projektverzeichnis (für `index.html`)
 
-## 📦 Embedding-Optionen
+## Installation
 
-Seiten können mit URL-Parametern eingebettet werden:
+1. Dateien auf den Webspace laden (Repository klonen oder [Deploy-ZIP](#deploy-zip-bauen) entpacken).
+2. Schreibrechte setzen:
 
-```
-?embedded=true          # Header & Footer ausblenden
-?style=clean            # Transparenter Hintergrund
-?style=minimalbox       # Alle Tiles weiß mit dunklem Text
-?style=clean,minimalbox # Kombinierbar
-```
+   ```bash
+   chmod 777 backend/data/ backend/media/ backend/media/* backend/logs/ backend/archive/
+   ```
 
-## 🔧 Anforderungen
+3. `https://deine-domain.de/backend/setup.php` aufrufen. Das Setup fragt Admin-Adresse, Absender-Adresse und Seitentitel ab, legt `config.php` und die Datendateien an und löscht sich danach selbst.
+4. Unter `https://deine-domain.de/backend/login.php` anmelden.
 
-- PHP 7.4+ mit `mail()` Funktion
-- Apache mit mod_rewrite (oder nginx)
-- Schreibrechte für:
-  - `/backend/data/`
-  - `/backend/media/`
-  - `/backend/logs/`
-  - `/backend/archive/`
+Details, Mail-Konfiguration und Troubleshooting: [Deployment & Wartung](docs/dev/deployment.md).
 
-## 🚀 Installation
+### Shared Hosting / IONOS
 
-### 1. Repository klonen
+Die `.htaccess`-Dateien sind auf Shared Hosting ausgelegt: Die Root-`.htaccess` arbeitet relativ zum Deploy-Ordner, `backend/.htaccess` verzichtet auf `DirectoryMatch` (führt dort oft zu HTTP 500). Siehe [Deployment](docs/dev/deployment.md#shared-hosting--ionos-hinweise).
+
+### Deploy-ZIP bauen
 
 ```bash
-git clone https://github.com/hdrk-fegko/Info-Hub.git
-cd Info-Hub
+./scripts/build-deploy-zip.sh      # oder scripts/build-deploy-zip.ps1
 ```
 
-### 2. Beispieldateien kopieren
+Ergebnis: `dist/info-hub-<branch>-<sha>.zip` mit nur den deploy-relevanten Dateien. Der GitHub-Workflow **Build deploy ZIP** legt dasselbe ZIP als Artefakt ab.
 
-```bash
-cp backend/config.example.php backend/config.php
-cp backend/data/settings.example.json backend/data/settings.json
-cp backend/data/tiles.example.json backend/data/tiles.json
-```
-
-### 3. Berechtigungen setzen (Linux/Mac)
-
-```bash
-chmod 755 backend/
-chmod 777 backend/data/ backend/media/ backend/logs/ backend/archive/
-```
-
-### 4. Setup aufrufen
-
-```
-https://deine-domain.de/backend/setup.php
-```
-
-### 5. Einloggen
-
-```
-https://deine-domain.de/backend/login.php
-```
-
-## 🏠 Shared Hosting / IONOS
-
-- Die Root-`.htaccess` arbeitet jetzt relativ zum aktuellen Deploy-Ordner und leitet bei fehlender `index.html` robust zu `backend/setup.php` oder `backend/login.php`.
-- `backend/.htaccess` schützt weiterhin interne Verzeichnisse, nutzt dafür aber keine `DirectoryMatch`-Direktive mehr, weil diese in `.htaccess` auf Shared Hosting häufig HTTP-500-Fehler verursacht.
-- Falls ein Hoster `Options -Indexes` in `.htaccess` nicht erlaubt, kann der kommentierte Block in `backend/.htaccess` testweise auskommentiert werden.
-
-## 📦 Deploy-ZIP bauen
-
-Lokal:
-
-```bash
-chmod +x scripts/build-deploy-zip.sh
-./scripts/build-deploy-zip.sh
-```
-
-- Ausgabe: `dist/info-hub-<branch>-<sha>.zip`
-- Inhalt: nur deploy-relevante Dateien; `.github/`, `docs/`, `tests/`, `scripts/` und andere Dev-Artefakte bleiben draußen
-- In GitHub Actions liegt das ZIP als Workflow-Artefakt im Lauf **Build deploy ZIP**
-
-## 💻 Lokale Entwicklung
+## Lokale Entwicklung
 
 ```bash
 php -S localhost:8000
-# Dann: http://localhost:8000/backend/setup.php
+# http://localhost:8000/backend/setup.php
 ```
 
-**Tipp:** `DEBUG_MODE` auf `true` setzen in `login.php` für Login-Codes ohne Mail-Server.
+Mit `DEBUG_MODE = true` in `backend/config.php` wird der Login-Code direkt angezeigt, ein Mailserver ist dann nicht nötig. Auf `localhost` löscht sich das Setup nicht.
 
-## 📁 Projektstruktur
+Tests: `php tests/run.php`, siehe [tests/README.md](tests/README.md).
 
-```
-Info-Hub/
-├── index.html              # Generierte Seite
-├── .htaccess               # Security & Redirects
-│
-├── backend/
-│   ├── login.php           # Email-Code Login
-│   ├── editor.php          # Visueller Editor
-│   ├── setup.php           # Einmal-Setup
-│   │
-│   ├── api/
-│   │   └── endpoints.php   # REST API
-│   │
-│   ├── core/               # Services
-│   │   ├── AuthService.php
-│   │   ├── TileService.php
-│   │   ├── GeneratorService.php
-│   │   ├── UploadService.php
-│   │   ├── StorageService.php
-│   │   ├── LogService.php
-│   │   └── SecurityHelper.php
-│   │
-│   ├── tiles/              # Tile-Definitionen
-│   │   ├── _registry.php   # Auto-Import
-│   │   ├── TileBase.php    # Abstrakte Basis
-│   │   ├── InfoboxTile.php
-│   │   ├── DownloadTile.php
-│   │   ├── ImageTile.php
-│   │   ├── LinkTile.php
-│   │   ├── IframeTile.php
-│   │   ├── CountdownTile.php
-│   │   └── ContactTile.php
-│   │
-│   ├── data/               # JSON-Speicher
-│   ├── media/              # Uploads
-│   ├── logs/               # Anwendungslogs
-│   └── archive/            # Backups
-│
-├── assets/
-│   ├── css/editor-v2.css
-│   └── js/v2/
-│
-└── docs/                   # Dokumentation
+## Projektstruktur
+
+```text
+index.html              generierte Seite (nicht im Repository)
+backend/
+  setup.php             Ersteinrichtung
+  login.php             Login per Email-Code
+  v2/editor.php         Editor
+  backup.php            Backup-Verwaltung
+  config.example.php    Vorlage für config.php
+  bootstrap.php         gemeinsamer Einstieg aller Entry-Points
+  api/                  endpoints.php + Action-Gruppen in actions/
+  core/                 Services
+  tiles/                Kachel-Typen (PHP, optional CSS/JS)
+  data/ media/ archive/ logs/   Laufzeitdaten
+assets/
+  css/shared/           Styles der Seite, auch im Editor genutzt
+  js/public/, css/public/   Scripts/Styles nur der veröffentlichten Seite
+  css/, js/v2/          Editor und Backup-Verwaltung
+tests/                  Test-Runner, Unit-, Integrations- und E2E-Szenarien
+docs/                   Dokumentation
 ```
 
-## 🔐 Sicherheit
+## Sicherheit
 
-| Feature | Status |
-|---------|--------|
-| Email-Code-Auth | ✅ |
-| Session-Timeout | ✅ 1 Stunde |
-| Session-Regeneration | ✅ Nach Login |
-| Rate-Limiting | ✅ 3 Versuche → 10 Min Sperre |
-| CSRF-Token | ✅ Alle POST-Requests |
-| Upload-Validierung | ✅ Extension + MIME |
-| XSS-Schutz | ✅ htmlspecialchars() |
-| Security-Warnungen | ✅ Debug-Mode & HTTPS |
-| Multi-Admin | ✅ Einladungssystem mit Ablauf |
+| Maßnahme | Umsetzung |
+|---|---|
+| Login | 6-stelliger Email-Code, 15 Minuten gültig |
+| Rate-Limiting | 3 Fehlversuche je IP → 10 Minuten Sperre (sessionübergreifend), max. 5 Code-Mails je Adresse in 15 Minuten |
+| Session | 1 Stunde Timeout, neue Session-ID nach Login, Cookie `HttpOnly` + `SameSite` |
+| CSRF | schreibende API-Actions nur per POST mit Token |
+| Uploads | Prüfung von Endung und MIME-Typ |
+| Ausgabe | HTML-Escaping, Rechtstexte über Allowlist-Sanitizer |
+| Warnungen | Hinweis bei `DEBUG_MODE`, fehlendem HTTPS oder sichtbaren PHP-Fehlern |
 
-> Details: [Deployment & Wartung](docs/dev/deployment.md) (Multi-Admin, Mail-Konfiguration, Troubleshooting)
+## Dokumentation
 
-## 📚 Dokumentation
-
-- [Benutzerhandbuch](docs/user/guide.md)
-- [API-Referenz](docs/dev/api.md)
+- [Bedienungsanleitung](docs/user/guide.md) für Redakteure
+- [Deployment & Wartung](docs/dev/deployment.md)
 - [Architektur](docs/dev/architecture.md)
-- [Deployment](docs/dev/deployment.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Testing-Checkliste](docs/TESTING.md)
+- [API-Referenz](docs/dev/api.md)
+- [Feature-Matrix](docs/dev/feature-matrix.md) und [Roadmap](docs/ROADMAP.md)
+- [Tests](tests/README.md) und [manuelle Testcheckliste](docs/TESTING.md)
 
-## 🤝 Contributing
+Historische Konzepte liegen ungepflegt in [docs/archive/](docs/archive/).
 
-Beiträge sind willkommen! Siehe [ROADMAP.md](docs/ROADMAP.md#-contributing) für Details.
+## Mitmachen
 
-1. Fork das Repository
-2. Feature-Branch erstellen
-3. Änderungen committen
-4. Pull Request erstellen
+Fork, Feature-Branch, Pull Request. Bitte neue Kachel-Typen als eigene Klasse in `backend/tiles/` anlegen und vor dem PR `php tests/run.php` ausführen.
 
-## 📄 Lizenz
+## Lizenz
 
-MIT License - siehe [LICENSE](LICENSE)
+MIT, siehe [LICENSE](LICENSE).
 
 ---
 

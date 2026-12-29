@@ -3,11 +3,9 @@
  * Test: Rechtstexte werden im Footer korrekt gerendert und sanitisiert.
  */
 
-require_once __DIR__ . '/../../backend/core/LogService.php';
-require_once __DIR__ . '/../../backend/core/StorageService.php';
-require_once __DIR__ . '/../../backend/core/TileService.php';
-require_once __DIR__ . '/../../backend/core/SecurityHelper.php';
-require_once __DIR__ . '/../../backend/core/GeneratorService.php';
+require_once dirname(__DIR__) . '/sandbox.php';
+TestSandbox::ensure();
+
 
 $generator = new GeneratorService();
 

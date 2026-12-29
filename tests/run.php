@@ -2,6 +2,14 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/sandbox.php';
+
+define('PROJECT_ROOT', str_replace('\\', '/', dirname(__DIR__)));
+
+// Abschlussmeldung, die jeder Test nach seinen Pruefungen druckt. Ohne sie gilt Exit-Code 0 als
+// vorzeitiges Ende (z.B. ein exit() im getesteten Code) und damit als Fehlschlag.
+const COMPLETION_PATTERN = '/\bALL (?:[A-Z0-9]+ )?(?:CHECKS|TESTS) PASSED\b/';
+
 $manifest = require __DIR__ . '/manifest.php';
 
 main($argv, $manifest);
@@ -18,7 +26,7 @@ function main(array $argv, array $manifest): void {
     $selectedTests = filterTests($tests, $options['suites'], $options['tests']);
 
     if (!empty($options['list'])) {
-        outputList($tests, $options['format']);
+        outputList($selectedTests, $options['format']);
         exit(0);
     }
 
@@ -138,6 +146,7 @@ function runTests(array $selectedTests, bool $showProgress = true): array {
     $startedAt = microtime(true);
     $totalTests = count($selectedTests);
     $currentIndex = 0;
+    $realFingerprint = realRuntimeFingerprint();
 
     foreach ($selectedTests as $test) {
         $currentIndex++;
@@ -190,9 +199,34 @@ function runTests(array $selectedTests, bool $showProgress = true): array {
         $command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($test['path']);
         $outputLines = [];
         $exitCode = 0;
-        exec($command . ' 2>&1', $outputLines, $exitCode);
+
+        // Jeder Test bekommt einen frischen Laufzeitzustand; echte Daten bleiben unberuehrt.
+        $sandbox = TestSandbox::create();
+        // Ausgabe ueber eine Datei statt Pipe: Verwaiste Kindprozesse eines Tests (z.B. php -S)
+        // koennen eine geerbte Pipe offen halten und den Runner sonst endlos blockieren.
+        $outputFile = (string) tempnam(sys_get_temp_dir(), 'infohub-out-');
+        try {
+            exec($command . ' > ' . escapeshellarg($outputFile) . ' 2>&1', $ignoredOutput, $exitCode);
+            $rawOutput = str_replace("\r\n", "\n", (string) @file_get_contents($outputFile));
+            $outputLines = $rawOutput === '' ? [] : explode("\n", rtrim($rawOutput, "\n"));
+        } finally {
+            @unlink($outputFile);
+            TestSandbox::remove($sandbox);
+        }
+
         $durationMs = (int) round((microtime(true) - $testStartedAt) * 1000);
         $status = $exitCode === 0 ? 'passed' : 'failed';
+        if ($status === 'passed' && preg_match(COMPLETION_PATTERN, implode("\n", $outputLines)) !== 1) {
+            $status = 'failed';
+            $outputLines[] = '[RUNNER] Test endete mit Code 0, aber ohne Abschlussmeldung (vorzeitig beendet?).';
+        }
+
+        $fingerprintAfter = realRuntimeFingerprint();
+        if ($fingerprintAfter !== $realFingerprint) {
+            $status = 'failed';
+            $outputLines[] = '[RUNNER] Test hat echte Laufzeitdaten veraendert (index.html, backend/data, backend/archive oder backend/media).';
+            $realFingerprint = $fingerprintAfter;
+        }
 
         $results[] = [
             'id' => $test['id'],
@@ -333,6 +367,32 @@ function printHelp(): void {
     echo "" . PHP_EOL;
     echo "Aufruf:" . PHP_EOL;
     echo '  php tests/run.php [--list] [--suite=render,api,e2e] [--test=section-render-contract] [--format=text|json]' . PHP_EOL;
+}
+
+/**
+ * Fingerabdruck des echten Laufzeitzustands (ohne Logs), um versehentliche Schreibzugriffe zu erkennen.
+ */
+function realRuntimeFingerprint(): array {
+    $fingerprint = [];
+    $files = array_merge([PROJECT_ROOT . '/index.html'], glob(PROJECT_ROOT . '/backend/data/*.json') ?: []);
+    foreach ($files as $file) {
+        $fingerprint[$file] = is_file($file) ? md5_file($file) : null;
+    }
+
+    foreach (['/backend/archive', '/backend/media'] as $dir) {
+        $absoluteDir = PROJECT_ROOT . $dir;
+        if (!is_dir($absoluteDir)) {
+            continue;
+        }
+
+        $items = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($absoluteDir, FilesystemIterator::SKIP_DOTS));
+        foreach ($items as $item) {
+            $fingerprint[$item->getPathname()] = $item->getSize() . '@' . $item->getMTime();
+        }
+    }
+
+    ksort($fingerprint);
+    return $fingerprint;
 }
 
 function relativePath(string $path): string {

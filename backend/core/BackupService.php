@@ -6,12 +6,6 @@
  * gruppiert bestehende Legacy-Dateien aus backend/archive für die UI.
  */
 
-require_once __DIR__ . '/LogService.php';
-require_once __DIR__ . '/FileSystemService.php';
-require_once __DIR__ . '/StorageService.php';
-require_once __DIR__ . '/GeneratorService.php';
-require_once __DIR__ . '/MediaPathHelper.php';
-
 class BackupService {
 
     private const LEGACY_PAIR_WINDOW = 2;
@@ -33,7 +27,7 @@ class BackupService {
         ?FileSystemService $fileSystem = null,
         ?string $backendRoot = null
     ) {
-        $resolvedBackendRoot = $backendRoot ?? (__DIR__ . '/..');
+        $resolvedBackendRoot = $backendRoot ?? RuntimePaths::backend();
         $this->backendRoot = str_replace('\\', '/', realpath($resolvedBackendRoot) ?: $resolvedBackendRoot);
         $this->projectRoot = str_replace('\\', '/', realpath($this->backendRoot . '/..') ?: dirname($this->backendRoot));
         $this->archiveDir = $this->backendRoot . '/archive';
@@ -449,7 +443,7 @@ class BackupService {
         }
 
         $html = preg_replace_callback(
-            '#/backend/media/[A-Za-z0-9/_\-.]+#',
+            MediaPathHelper::SEARCH_PATTERN,
             function(array $matches) use ($id) {
                 return 'backend/api/endpoints.php?action=view_backup_asset&id=' . rawurlencode($id) . '&path=' . rawurlencode($matches[0]);
             },
@@ -814,7 +808,7 @@ class BackupService {
             return;
         }
 
-        if (preg_match_all('#/backend/media/[A-Za-z0-9/_\-.]+#', $value, $matches)) {
+        if (preg_match_all(MediaPathHelper::SEARCH_PATTERN, $value, $matches)) {
             foreach ($matches[0] as $match) {
                 $normalized = MediaPathHelper::normalizeBackendMediaPath($match);
                 if ($normalized !== null) {

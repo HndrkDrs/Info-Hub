@@ -8,9 +8,6 @@
  * Passiert zentral ueber backend/bootstrap.php; Fallback-Werte im Konstruktor bleiben fuer Robustheit bestehen.
  */
 
-require_once __DIR__ . '/LogService.php';
-require_once __DIR__ . '/FileSystemService.php';
-
 class UploadService {
     
     private const ALLOWED_IMAGES = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
@@ -23,11 +20,11 @@ class UploadService {
     private int $maxImageSize;
     private int $maxDownloadSize;
     private FileSystemService $fileSystem;
-    
-    private const MEDIA_PATH = __DIR__ . '/../media/';
-    
+    private string $mediaPath;
+
     public function __construct(?FileSystemService $fileSystem = null) {
         $this->fileSystem = $fileSystem ?? new FileSystemService();
+        $this->mediaPath = RuntimePaths::media() . '/';
 
         // Werte aus config.php laden (mit Fallbacks)
         $this->maxImageSize = defined('MAX_IMAGE_SIZE') ? constant('MAX_IMAGE_SIZE') : 5 * 1024 * 1024;
@@ -65,7 +62,7 @@ class UploadService {
             return $result;
         }
 
-        $absolutePath = self::MEDIA_PATH . 'header/' . $result['filename'];
+        $absolutePath = $this->mediaPath . 'header/' . $result['filename'];
         $derivatives = $this->createHeaderDerivatives($absolutePath);
 
         if (!empty($derivatives)) {
@@ -356,7 +353,7 @@ class UploadService {
         $filename = $basename . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
         
         // 6. Zielverzeichnis
-        $targetDir = self::MEDIA_PATH . $type . '/';
+        $targetDir = $this->mediaPath . $type . '/';
         if (!$this->fileSystem->isDirectory($targetDir)) {
             try {
                 $this->fileSystem->ensureDirectory($targetDir, 0777);
@@ -424,7 +421,7 @@ class UploadService {
      */
     public function listFiles(string $type): array {
         $type = $this->normalizeMediaType($type);
-        $dir = self::MEDIA_PATH . $type . '/';
+        $dir = $this->mediaPath . $type . '/';
         if (!$this->fileSystem->isDirectory($dir)) {
             return [];
         }
@@ -455,7 +452,7 @@ class UploadService {
         $type = $target['type'];
         $filename = $target['filename'];
 
-        $filepath = self::MEDIA_PATH . $type . '/' . $filename;
+        $filepath = $this->mediaPath . $type . '/' . $filename;
         
         if ($this->fileSystem->exists($filepath) && $this->fileSystem->isFile($filepath)) {
             if ($this->fileSystem->deleteFileIfExists($filepath)) {
@@ -467,37 +464,37 @@ class UploadService {
         return false;
     }
 
-            /**
-             * Loest Delete-Request-Parameter in einen validierten Typ und Dateinamen auf.
-             *
-             * @return array{type: string, filename: string}
-             */
-            private function resolveDeleteTarget(?string $type, ?string $filename, ?string $path = null): array {
-                $resolvedType = is_string($type) ? trim($type) : '';
-                $resolvedFilename = is_string($filename) ? trim($filename) : '';
+    /**
+     * Loest Delete-Request-Parameter in einen validierten Typ und Dateinamen auf.
+     *
+     * @return array{type: string, filename: string}
+     */
+    private function resolveDeleteTarget(?string $type, ?string $filename, ?string $path = null): array {
+        $resolvedType = is_string($type) ? trim($type) : '';
+        $resolvedFilename = is_string($filename) ? trim($filename) : '';
 
-                if ($resolvedType === '' && is_string($path) && $path !== '') {
-                    if (preg_match('#/backend/media/(images|downloads|header|backgrounds)/(.+)$#', $path, $matches)) {
-                        $resolvedType = $matches[1];
-                        $resolvedFilename = $matches[2];
-                    }
-                }
-
-                if ($resolvedType === '' || $resolvedFilename === '') {
-                    throw new InvalidArgumentException('Typ und Dateiname erforderlich');
-                }
-
-                return [
-                    'type' => $this->normalizeMediaType($resolvedType),
-                    'filename' => basename($resolvedFilename),
-                ];
+        if ($resolvedType === '' && is_string($path) && $path !== '') {
+            if (preg_match('#/backend/media/(images|downloads|header|backgrounds)/(.+)$#', $path, $matches)) {
+                $resolvedType = $matches[1];
+                $resolvedFilename = $matches[2];
             }
+        }
 
-            private function normalizeMediaType(string $type): string {
-                if (!in_array($type, self::ALLOWED_MEDIA_TYPES, true)) {
-                    throw new InvalidArgumentException('Ungültiger Dateityp');
-                }
+        if ($resolvedType === '' || $resolvedFilename === '') {
+            throw new InvalidArgumentException('Typ und Dateiname erforderlich');
+        }
 
-                return $type;
-            }
+        return [
+            'type' => $this->normalizeMediaType($resolvedType),
+            'filename' => basename($resolvedFilename),
+        ];
+    }
+
+    private function normalizeMediaType(string $type): string {
+        if (!in_array($type, self::ALLOWED_MEDIA_TYPES, true)) {
+            throw new InvalidArgumentException('Ungültiger Dateityp');
+        }
+
+        return $type;
+    }
 }

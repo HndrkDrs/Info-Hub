@@ -25,6 +25,31 @@ class IframeTile extends TileBase {
     public function getDescription(): string {
         return 'Externe Inhalte einbetten (Formulare, Widgets, etc.)';
     }
+
+    public function getIcon(): string {
+        return '🌐';
+    }
+
+    public function getDefaultData(): array {
+        return ['url' => ''];
+    }
+
+    public function getPageMarkup(): string {
+        return <<<'HTML'
+    <!-- Iframe Modal -->
+    <div class="iframe-modal" id="iframe-modal">
+        <div class="iframe-modal-content iframe-modal-content--bg-default iframe-modal-content--motion-fixed">
+            <div class="iframe-modal-header iframe-modal-header--default">
+                <h3 class="iframe-modal-title" id="iframe-modal-title">Formular</h3>
+                <button type="button" class="iframe-modal-close" data-iframe-close>&times;</button>
+            </div>
+            <div class="iframe-modal-body">
+                <iframe src="" id="iframe-modal-frame"></iframe>
+            </div>
+        </div>
+    </div>
+HTML;
+    }
     
     public function getFieldMeta(): array {
         return [
@@ -63,6 +88,7 @@ class IframeTile extends TileBase {
                 'default' => 'inline'
             ],
             'modalPresentation' => [
+                'visibleWhen' => ['displayMode' => 'modal'],
                 'type' => 'select',
                 'label' => 'Modal-Darstellung',
                 'required' => false,
@@ -75,6 +101,7 @@ class IframeTile extends TileBase {
                 'hint' => 'Nur aktiv, wenn Anzeigemodus = Modal.'
             ],
             'modalHeaderScheme' => [
+                'visibleWhen' => ['displayMode' => 'modal'],
                 'type' => 'select',
                 'label' => 'Header-Farbschema',
                 'required' => false,
@@ -88,6 +115,7 @@ class IframeTile extends TileBase {
                 'default' => 'default'
             ],
             'modalBackgroundMode' => [
+                'visibleWhen' => ['displayMode' => 'modal'],
                 'type' => 'select',
                 'label' => 'Modal-Hintergrund',
                 'required' => false,
@@ -102,6 +130,7 @@ class IframeTile extends TileBase {
                 'default' => 'default'
             ],
             'modalBackgroundColorOverrideEnabled' => [
+                'visibleWhen' => ['displayMode' => 'modal'],
                 'type' => 'checkbox',
                 'label' => 'Eigene Hintergrundfarbe aktivieren',
                 'required' => false,
@@ -109,6 +138,7 @@ class IframeTile extends TileBase {
                 'group' => 'modalStyle'
             ],
             'modalBackgroundColorOverride' => [
+                'visibleWhen' => ['modalBackgroundColorOverrideEnabled' => true],
                 'type' => 'color',
                 'label' => 'Hintergrund-Override',
                 'required' => false,
@@ -117,6 +147,7 @@ class IframeTile extends TileBase {
                 'hint' => 'Optional: ueberschreibt den Farbmodus mit einem eigenen Farbwert.'
             ],
             'modalBackgroundImage' => [
+                'visibleWhen' => ['modalBackgroundMode' => 'image'],
                 'type' => 'image',
                 'label' => 'Hintergrundbild',
                 'required' => false,
@@ -125,6 +156,7 @@ class IframeTile extends TileBase {
                 'group' => 'modalStyle'
             ],
             'modalBackgroundDisplay' => [
+                'visibleWhen' => ['modalBackgroundMode' => 'image'],
                 'type' => 'select',
                 'label' => 'Bilddarstellung',
                 'required' => false,
@@ -136,6 +168,7 @@ class IframeTile extends TileBase {
                 'default' => 'cover'
             ],
             'modalBackgroundMotionPercent' => [
+                'visibleWhen' => ['modalBackgroundMode' => 'image'],
                 'type' => 'range',
                 'label' => 'Bildbewegung (%)',
                 'required' => false,
@@ -148,6 +181,7 @@ class IframeTile extends TileBase {
                 'hint' => '0% = gestreckt, 100% = fixiert. Parallax liegt dazwischen.'
             ],
             'modalOverlayEnabled' => [
+                'visibleWhen' => ['modalBackgroundMode' => 'image'],
                 'type' => 'checkbox',
                 'label' => 'Overlay aktivieren',
                 'required' => false,
@@ -155,6 +189,7 @@ class IframeTile extends TileBase {
                 'group' => 'modalAdvanced'
             ],
             'modalOverlayColorEnabled' => [
+                'visibleWhen' => ['modalOverlayEnabled' => true],
                 'type' => 'checkbox',
                 'label' => 'Overlay-Farbe',
                 'required' => false,
@@ -162,6 +197,7 @@ class IframeTile extends TileBase {
                 'group' => 'modalAdvanced'
             ],
             'modalOverlayColor' => [
+                'visibleWhen' => ['modalOverlayColorEnabled' => true],
                 'type' => 'color',
                 'label' => 'Overlay-Farbe',
                 'required' => false,
@@ -169,6 +205,7 @@ class IframeTile extends TileBase {
                 'group' => 'modalAdvanced'
             ],
             'modalOverlayOpacity' => [
+                'visibleWhen' => ['modalOverlayColorEnabled' => true],
                 'type' => 'range',
                 'label' => 'Overlay-Deckkraft (%)',
                 'required' => false,
@@ -180,6 +217,7 @@ class IframeTile extends TileBase {
                 'group' => 'modalAdvanced'
             ],
             'modalOverlayBlurEnabled' => [
+                'visibleWhen' => ['modalOverlayEnabled' => true],
                 'type' => 'checkbox',
                 'label' => 'Overlay-Blur',
                 'required' => false,
@@ -187,6 +225,7 @@ class IframeTile extends TileBase {
                 'group' => 'modalAdvanced'
             ],
             'modalOverlayBlurStrength' => [
+                'visibleWhen' => ['modalOverlayBlurEnabled' => true],
                 'type' => 'range',
                 'label' => 'Blur-Staerke (%)',
                 'required' => false,
@@ -198,6 +237,7 @@ class IframeTile extends TileBase {
                 'group' => 'modalAdvanced'
             ],
             'aspectRatio' => [
+                'visibleWhen' => ['displayMode' => 'inline'],
                 'type' => 'select',
                 'label' => 'Seitenverhältnis',
                 'required' => false,
@@ -210,6 +250,7 @@ class IframeTile extends TileBase {
                 'default' => '16:9'
             ],
             'customHeight' => [
+                'visibleWhen' => ['aspectRatio' => 'custom'],
                 'type' => 'number',
                 'label' => 'Höhe in Pixel (nur bei benutzerdefiniert)',
                 'required' => false,
@@ -261,7 +302,7 @@ class IframeTile extends TileBase {
 
             $colorOverrideEnabled = !empty($data['modalBackgroundColorOverrideEnabled']);
             $colorOverride = trim((string)($data['modalBackgroundColorOverride'] ?? ''));
-            if ($colorOverrideEnabled && preg_match('/^#[0-9a-fA-F]{6}$/', $colorOverride) !== 1) {
+            if ($colorOverrideEnabled && !StyleValues::isHexColor($colorOverride)) {
                 $errors[] = 'Ungültiger Hintergrund-Override';
             }
 
@@ -271,23 +312,21 @@ class IframeTile extends TileBase {
                     $errors[] = 'Ungültige Bilddarstellung';
                 }
 
-                $legacyMotionPercent = $this->mapLegacyMotionToPercent((string)($data['modalBackgroundMotion'] ?? 'fixed'));
-                $backgroundMotionPercent = array_key_exists('modalBackgroundMotionPercent', $data)
-                    ? (int)$data['modalBackgroundMotionPercent']
-                    : $legacyMotionPercent;
+                $backgroundMotionPercent = (int)($data['modalBackgroundMotionPercent']
+                    ?? StyleValues::legacyMotionPercent((string)($data['modalBackgroundMotion'] ?? 'fixed')));
                 if ($backgroundMotionPercent < 0 || $backgroundMotionPercent > 100) {
                     $errors[] = 'Bildbewegung muss zwischen 0 und 100 liegen';
                 }
 
                 $backgroundImage = trim((string)($data['modalBackgroundImage'] ?? ''));
-                if ($backgroundImage !== '' && !$this->isValidMediaPath($backgroundImage)) {
+                if ($backgroundImage !== '' && MediaPathHelper::normalizeBackendMediaPath($backgroundImage) === null) {
                     $errors[] = 'Ungültiger Hintergrundbild-Pfad';
                 }
 
                 $overlayEnabled = !empty($data['modalOverlayEnabled']);
                 if ($overlayEnabled) {
                     $overlayColor = (string)($data['modalOverlayColor'] ?? '#000000');
-                    if (preg_match('/^#[0-9a-fA-F]{6}$/', $overlayColor) !== 1) {
+                    if (!StyleValues::isHexColor($overlayColor)) {
                         $errors[] = 'Ungültige Overlay-Farbe';
                     }
 
@@ -409,47 +448,26 @@ HTML;
             ? $data['modalBackgroundMode']
             : 'default';
 
-        $backgroundDisplay = in_array(($data['modalBackgroundDisplay'] ?? ''), self::MODAL_BACKGROUND_DISPLAYS, true)
-            ? $data['modalBackgroundDisplay']
-            : 'cover';
+        $background = StyleValues::imageBackground(
+            $data,
+            [
+                'image' => 'modalBackgroundImage',
+                'display' => 'modalBackgroundDisplay',
+                'motionPercent' => 'modalBackgroundMotionPercent',
+                'overlayEnabled' => 'modalOverlayEnabled',
+                'overlayColorEnabled' => 'modalOverlayColorEnabled',
+                'overlayColor' => 'modalOverlayColor',
+                'overlayOpacity' => 'modalOverlayOpacity',
+                'overlayBlurEnabled' => 'modalOverlayBlurEnabled',
+                'overlayBlurStrength' => 'modalOverlayBlurStrength',
+            ],
+            $backgroundMode === 'image',
+            StyleValues::legacyMotionPercent((string)($data['modalBackgroundMotion'] ?? 'fixed'))
+        );
 
-        $legacyMotionPercent = $this->mapLegacyMotionToPercent((string)($data['modalBackgroundMotion'] ?? 'fixed'));
-        $backgroundMotionPercent = array_key_exists('modalBackgroundMotionPercent', $data)
-            ? (int)$data['modalBackgroundMotionPercent']
-            : $legacyMotionPercent;
-        if ($backgroundMotionPercent < 0 || $backgroundMotionPercent > 100) {
-            $backgroundMotionPercent = $legacyMotionPercent;
-        }
-
-        $backgroundImage = trim((string)($data['modalBackgroundImage'] ?? ''));
-        if (!$this->isValidMediaPath($backgroundImage)) {
-            $backgroundImage = '';
-        }
-
-        $backgroundColorOverrideEnabled = !empty($data['modalBackgroundColorOverrideEnabled']);
         $backgroundColorOverride = trim((string)($data['modalBackgroundColorOverride'] ?? ''));
-        if (!$backgroundColorOverrideEnabled || preg_match('/^#[0-9a-fA-F]{6}$/', $backgroundColorOverride) !== 1) {
+        if (empty($data['modalBackgroundColorOverrideEnabled']) || !StyleValues::isHexColor($backgroundColorOverride)) {
             $backgroundColorOverride = '';
-        }
-
-        $overlayEnabled = $backgroundMode === 'image' && !empty($data['modalOverlayEnabled']);
-        $overlayColorEnabled = $overlayEnabled
-            && (!array_key_exists('modalOverlayColorEnabled', $data) || !empty($data['modalOverlayColorEnabled']));
-        $overlayBlurEnabled = $overlayEnabled && !empty($data['modalOverlayBlurEnabled']);
-
-        $overlayColor = is_string($data['modalOverlayColor'] ?? null)
-            && preg_match('/^#[0-9a-fA-F]{6}$/', $data['modalOverlayColor']) === 1
-            ? $this->esc($data['modalOverlayColor'])
-            : '#000000';
-
-        $overlayOpacity = (int)($data['modalOverlayOpacity'] ?? 35);
-        if ($overlayOpacity < 0 || $overlayOpacity > 100) {
-            $overlayOpacity = 35;
-        }
-
-        $overlayBlurStrength = (int)($data['modalOverlayBlurStrength'] ?? 24);
-        if ($overlayBlurStrength < 0 || $overlayBlurStrength > 100) {
-            $overlayBlurStrength = 24;
         }
 
         return [
@@ -457,27 +475,15 @@ HTML;
             'headerScheme' => $this->esc($headerScheme),
             'backgroundMode' => $this->esc($backgroundMode),
             'backgroundColorOverride' => $backgroundColorOverride,
-            'backgroundImage' => $backgroundImage,
-            'backgroundDisplay' => $this->esc($backgroundDisplay),
-            'backgroundMotionPercent' => (string)$backgroundMotionPercent,
-            'overlayEnabled' => $overlayEnabled ? '1' : '0',
-            'overlayColorEnabled' => $overlayColorEnabled ? '1' : '0',
-            'overlayColor' => $overlayColor,
-            'overlayOpacity' => $overlayOpacity,
-            'overlayBlurEnabled' => $overlayBlurEnabled ? '1' : '0',
-            'overlayBlurStrength' => $overlayBlurStrength,
+            'backgroundImage' => $background['image'],
+            'backgroundDisplay' => $this->esc($background['display']),
+            'backgroundMotionPercent' => (string)$background['motionPercent'],
+            'overlayEnabled' => $background['overlayEnabled'] ? '1' : '0',
+            'overlayColorEnabled' => $background['overlayColorEnabled'] ? '1' : '0',
+            'overlayColor' => $background['overlayColor'],
+            'overlayOpacity' => $background['overlayOpacity'],
+            'overlayBlurEnabled' => $background['overlayBlurEnabled'] ? '1' : '0',
+            'overlayBlurStrength' => $background['overlayBlurStrength'],
         ];
-    }
-
-    private function isValidMediaPath(string $path): bool {
-        return $path !== '' && preg_match('#^/backend/media/[a-z0-9/_\-.]+$#i', $path) === 1;
-    }
-
-    private function mapLegacyMotionToPercent(string $motion): int {
-        return match ($motion) {
-            'fixed' => 100,
-            'parallax' => 60,
-            default => 0,
-        };
     }
 }

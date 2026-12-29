@@ -19,6 +19,14 @@ class LinkTile extends TileBase {
     public function getDescription(): string {
         return 'Link zu externer oder interner Seite';
     }
+
+    public function getIcon(): string {
+        return '🔗';
+    }
+
+    public function getDefaultData(): array {
+        return ['url' => '', 'linkText' => 'Mehr erfahren'];
+    }
     
     public function getFieldMeta(): array {
         return [

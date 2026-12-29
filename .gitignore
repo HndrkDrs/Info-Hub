@@ -4,8 +4,8 @@
 backend/config.php
 
 # User data / Runtime-Daten - sollte nicht ins Repo
-backend/data/settings.json
-backend/data/tiles.json
+backend/data/*.json
+!backend/data/*.example.json
 backend/data/*.tmp
 backend/data/*.tmp.*
 backend/data/*.bak

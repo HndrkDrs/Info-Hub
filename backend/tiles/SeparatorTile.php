@@ -21,6 +21,22 @@ class SeparatorTile extends TileBase {
     public function getDescription(): string {
         return 'Trenner/Abschnittsumbruch mit optionaler Linie';
     }
+
+    public function getIcon(): string {
+        return '➖';
+    }
+
+    public function isFullWidth(): bool {
+        return true;
+    }
+
+    public function hasColorOption(): bool {
+        return false;
+    }
+
+    public function getDefaultData(): array {
+        return ['height' => 20, 'showLine' => true];
+    }
     
     public function getFieldMeta(): array {
         return [

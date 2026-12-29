@@ -8,33 +8,36 @@
  * 3. User gibt Code ein
  * 4. Session wird aktiviert (konfigurierbare Dauer)
  * 
+ * Admins und Einladungen liegen in data/auth.json, getrennt von settings.json.
+ * So setzt ein Backup-Restore der Inhalte keine Zugaenge zurueck.
+ *
  * HINWEIS: config.php muss VOR diesem Service geladen werden.
  * Passiert zentral ueber backend/bootstrap.php in den Entry-Points.
  * Fallback-Werte im Konstruktor für Robustheit.
  */
 
-require_once __DIR__ . '/LogService.php';
-require_once __DIR__ . '/StorageService.php';
-require_once __DIR__ . '/SecurityHelper.php';
-
 class AuthService {
-    
+
     // Werte aus config.php (mit Fallbacks)
     private int $codeExpiry;
     private int $sessionExpiry;
     private int $maxAttempts;
-    private int $lockoutTime;
     private int $warningBefore;
     private int $inviteExpiry;
-    
+
     private StorageService $settingsStorage;
-    
-    public function __construct(?StorageService $settingsStorage = null) {
+    private StorageService $authStorage;
+    private LoginThrottle $throttle;
+
+    public function __construct(
+        ?StorageService $settingsStorage = null,
+        ?StorageService $authStorage = null,
+        ?LoginThrottle $throttle = null
+    ) {
         // Werte aus config.php laden (mit Fallbacks)
         $this->codeExpiry = defined('LOGIN_CODE_EXPIRY') ? constant('LOGIN_CODE_EXPIRY') : 900;
         $this->sessionExpiry = defined('SESSION_TIMEOUT') ? constant('SESSION_TIMEOUT') : 3600;
         $this->maxAttempts = defined('MAX_LOGIN_ATTEMPTS') ? constant('MAX_LOGIN_ATTEMPTS') : 3;
-        $this->lockoutTime = defined('LOGIN_LOCKOUT_DURATION') ? constant('LOGIN_LOCKOUT_DURATION') : 600;
         $this->warningBefore = defined('SESSION_WARNING_BEFORE') ? constant('SESSION_WARNING_BEFORE') : 300;
         $this->inviteExpiry = defined('ADMIN_INVITE_EXPIRY') ? constant('ADMIN_INVITE_EXPIRY') : 3600;
         
@@ -44,7 +47,6 @@ class AuthService {
                 'sessionExpiry' => $this->sessionExpiry,
                 'codeExpiry' => $this->codeExpiry,
                 'maxAttempts' => $this->maxAttempts,
-                'lockoutTime' => $this->lockoutTime,
                 'warningBefore' => $this->warningBefore,
                 'SESSION_TIMEOUT_defined' => defined('SESSION_TIMEOUT'),
                 'SESSION_TIMEOUT_value' => defined('SESSION_TIMEOUT') ? constant('SESSION_TIMEOUT') : 'not defined'
@@ -52,6 +54,8 @@ class AuthService {
         }
         
         $this->settingsStorage = $settingsStorage ?? new StorageService('settings.json');
+        $this->authStorage = $authStorage ?? new StorageService('auth.json');
+        $this->throttle = $throttle ?? LoginThrottle::fromConfig();
         $this->ensureSession();
     }
 
@@ -63,53 +67,69 @@ class AuthService {
     }
 
     /**
-     * Lädt Settings und sorgt für kompatibles Auth-Format
+     * Lädt Admins und Einladungen aus auth.json (['emails' => [...], 'invites' => [...]]).
+     *
+     * Migration: Aeltere Installationen speicherten den Block unter settings.json → auth.
+     * Er wird einmalig nach auth.json uebernommen und erst nach erfolgreichem Schreiben
+     * aus settings.json entfernt. Ein spaeter wieder auftauchender Block (z.B. aus einem
+     * alten Backup) wird ignoriert und entfernt - auth.json bleibt die einzige Quelle.
      */
-    private function getSettings(bool $saveIfChanged = true): array {
+    private function loadAuth(): array {
+        $isMigration = !$this->authStorage->exists();
+        $raw = $isMigration ? $this->readLegacyAuthBlock() : $this->authStorage->read();
+
+        $auth = [
+            'emails' => is_array($raw['emails'] ?? null) ? $raw['emails'] : [],
+            'invites' => is_array($raw['invites'] ?? null) ? $raw['invites'] : [],
+        ];
+        $auth['emails'] = array_values(array_filter($auth['emails'], static function($email): bool {
+            return is_string($email) && trim($email) !== '';
+        }));
+        // Altformat mit einzelner Adresse
+        if ($auth['emails'] === [] && !empty($raw['email']) && is_string($raw['email'])) {
+            $auth['emails'] = [$raw['email']];
+        }
+
+        $changed = $isMigration || $auth !== $raw;
+        if ($this->cleanupExpiredInvites($auth)) {
+            $changed = true;
+        }
+
+        $stored = !$changed || $this->authStorage->write($auth);
+        if ($stored) {
+            $this->removeLegacyAuthBlock();
+        }
+
+        if ($isMigration && $stored) {
+            LogService::info('AuthService', 'Auth data migrated to auth.json', ['admins' => count($auth['emails'])]);
+        }
+
+        return $auth;
+    }
+
+    private function readLegacyAuthBlock(): array {
         $settings = $this->settingsStorage->read();
-        $changed = false;
+        return is_array($settings['auth'] ?? null) ? $settings['auth'] : [];
+    }
 
-        if (!isset($settings['auth']) || !is_array($settings['auth'])) {
-            $settings['auth'] = [];
-            $changed = true;
-        }
-
-        if (!isset($settings['auth']['emails']) || !is_array($settings['auth']['emails'])) {
-            if (!empty($settings['auth']['email'])) {
-                $settings['auth']['emails'] = [$settings['auth']['email']];
-            } else {
-                $settings['auth']['emails'] = [];
-            }
-            $changed = true;
-        }
-
-        // Altes Feld aufräumen nach Migration (einmalig)
-        if (array_key_exists('email', $settings['auth'])) {
-            unset($settings['auth']['email']);
-            $changed = true;
-        }
-
-        if (!isset($settings['auth']['invites']) || !is_array($settings['auth']['invites'])) {
-            $settings['auth']['invites'] = [];
-            $changed = true;
-        }
-
-        if ($this->cleanupExpiredInvites($settings)) {
-            $changed = true;
-        }
-
-        if ($saveIfChanged && $changed) {
+    private function removeLegacyAuthBlock(): void {
+        $settings = $this->settingsStorage->read();
+        if (array_key_exists('auth', $settings)) {
+            unset($settings['auth']);
             $this->settingsStorage->write($settings);
         }
+    }
 
-        return $settings;
+    private function getSiteName(): string {
+        $settings = $this->settingsStorage->read();
+        return trim((string) ($settings['site']['title'] ?? '')) ?: 'Info-Hub';
     }
 
     /**
      * Entfernt abgelaufene Einladungen
      */
-    private function cleanupExpiredInvites(array &$settings): bool {
-        if (empty($settings['auth']['invites'])) {
+    private function cleanupExpiredInvites(array &$auth): bool {
+        if (empty($auth['invites'])) {
             return false;
         }
 
@@ -118,23 +138,23 @@ class AuthService {
         // damit sendCode() eine hilfreiche "abgelaufen"-Meldung geben kann.
         // Danach werden sie beim nächsten Login (lazy) aufgeräumt.
         $gracePeriod = $this->inviteExpiry;
-        $before = count($settings['auth']['invites']);
+        $before = count($auth['invites']);
 
-        $settings['auth']['invites'] = array_values(array_filter(
-            $settings['auth']['invites'],
+        $auth['invites'] = array_values(array_filter(
+            $auth['invites'],
             fn($invite) => ($invite['expiresAt'] ?? 0) > ($now - $gracePeriod)
         ));
 
-        return count($settings['auth']['invites']) !== $before;
+        return count($auth['invites']) !== $before;
     }
 
     /**
      * Findet eine gültige Einladung für eine Email
      */
-    private function findInvite(array $settings, string $email): ?array {
+    private function findInvite(array $auth, string $email): ?array {
         $email = $this->normalizeEmail($email);
 
-        foreach ($settings['auth']['invites'] as $invite) {
+        foreach ($auth['invites'] as $invite) {
             if ($this->normalizeEmail($invite['email'] ?? '') === $email) {
                 return $invite;
             }
@@ -150,9 +170,14 @@ class AuthService {
      * @return array ['success' => bool, 'message' => string]
      */
     public function sendCode(string $email): array {
-        $settings = $this->getSettings();
+        $lockMessage = $this->getLockMessage($this->getClientIp());
+        if ($lockMessage !== null) {
+            return ['success' => false, 'message' => $lockMessage];
+        }
+
+        $auth = $this->loadAuth();
         $email = $this->normalizeEmail($email);
-        $adminEmails = $settings['auth']['emails'] ?? [];
+        $adminEmails = $auth['emails'] ?? [];
         
         if (empty($adminEmails)) {
             LogService::error('AuthService', 'No admin email configured');
@@ -163,7 +188,7 @@ class AuthService {
         $isAdmin = in_array($email, array_map([$this, 'normalizeEmail'], $adminEmails), true);
         
         // Auch abgelaufene Einladungen suchen (vor Cleanup!) um bessere Fehlermeldung zu geben
-        $invite = $isAdmin ? null : $this->findInvite($settings, $email);
+        $invite = $isAdmin ? null : $this->findInvite($auth, $email);
 
         if (!$isAdmin && $invite && ($invite['expiresAt'] ?? 0) <= time()) {
             LogService::info('AuthService', 'Invite expired on login attempt', [
@@ -178,7 +203,13 @@ class AuthService {
             // Gleiche Antwort für Security (kein Hinweis ob Email existiert)
             return ['success' => true, 'message' => 'Falls die Email korrekt ist, wurde ein Code versendet'];
         }
-        
+
+        if (!$this->throttle->allowCodeRequest($email)) {
+            LogService::warning('AuthService', 'Login code request limit reached', ['email' => $email]);
+            // Gleiche Antwort wie oben, damit das Limit nicht verraet, ob die Adresse ein Admin ist
+            return ['success' => true, 'message' => 'Falls die Email korrekt ist, wurde ein Code versendet'];
+        }
+
         // Code generieren
         $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         
@@ -190,7 +221,7 @@ class AuthService {
         $_SESSION['auth_pending_email'] = $invite ? $email : null;
         
         // Email versenden
-        $siteName = trim($settings['site']['title'] ?? '') ?: 'Info-Hub';
+        $siteName = $this->getSiteName();
         $subject = "$siteName - Login-Code";
         
         // Email-Inhalt mit Sicherheitshinweisen
@@ -229,67 +260,73 @@ class AuthService {
      * @return array ['success' => bool, 'message' => string]
      */
     public function verifyCode(string $inputCode): array {
-        // Rate Limiting prüfen
-        if ($this->isLockedOut()) {
-            $remaining = $_SESSION['auth_lockout'] - time();
-            LogService::warning('AuthService', 'Account locked out', ['remaining' => $remaining]);
-            return [
-                'success' => false, 
-                'message' => "Zu viele Versuche. Bitte warte " . ceil($remaining / 60) . " Minuten."
-            ];
+        // Rate Limiting (sessionuebergreifend je Client-IP)
+        $clientIp = $this->getClientIp();
+        $lockMessage = $this->getLockMessage($clientIp);
+        if ($lockMessage !== null) {
+            LogService::warning('AuthService', 'Login attempt while locked out');
+            return ['success' => false, 'message' => $lockMessage];
         }
-        
+
         // Code vorhanden?
         if (!isset($_SESSION['auth_code'])) {
             return ['success' => false, 'message' => 'Kein Code angefordert'];
         }
-        
+
         // Code abgelaufen?
         if (time() > $_SESSION['auth_code_expires']) {
             unset($_SESSION['auth_code'], $_SESSION['auth_code_expires']);
             return ['success' => false, 'message' => 'Code ist abgelaufen'];
         }
-        
+
         // Code vergleichen
-        $inputCode = trim($inputCode);
-        if ($inputCode !== $_SESSION['auth_code']) {
+        if (!hash_equals((string) $_SESSION['auth_code'], trim($inputCode))) {
             $_SESSION['auth_attempts'] = ($_SESSION['auth_attempts'] ?? 0) + 1;
-            
-            if ($_SESSION['auth_attempts'] >= $this->maxAttempts) {
-                $_SESSION['auth_lockout'] = time() + $this->lockoutTime;
-                LogService::warning('AuthService', 'Account locked after max attempts');
+            $codeAttemptsLeft = $this->maxAttempts - $_SESSION['auth_attempts'];
+            $ipAttemptsLeft = $this->throttle->registerFailure($clientIp);
+
+            if ($ipAttemptsLeft === 0) {
+                unset($_SESSION['auth_code'], $_SESSION['auth_code_expires']);
+                LogService::warning('AuthService', 'Login locked after max failed attempts');
+                return ['success' => false, 'message' => (string) $this->getLockMessage($clientIp)];
             }
-            
-            $remaining = $this->maxAttempts - $_SESSION['auth_attempts'] + 1;
+
+            if ($codeAttemptsLeft <= 0) {
+                // Ein Code erlaubt nur begrenzt viele Versuche, auch ueber wechselnde IPs hinweg.
+                unset($_SESSION['auth_code'], $_SESSION['auth_code_expires']);
+                return ['success' => false, 'message' => 'Zu viele Fehlversuche für diesen Code. Bitte fordere einen neuen Code an.'];
+            }
+
+            $remaining = min($codeAttemptsLeft, $ipAttemptsLeft);
             return [
-                'success' => false, 
-                'message' => "Falscher Code. Noch $remaining Versuche."
+                'success' => false,
+                'message' => 'Falscher Code. Noch ' . $remaining . ($remaining === 1 ? ' Versuch.' : ' Versuche.')
             ];
         }
 
         // Einladung prüfen/aktivieren (falls vorhanden)
         $pendingEmail = $_SESSION['auth_pending_email'] ?? null;
         if (!empty($pendingEmail)) {
-            $settings = $this->getSettings();
-            $invite = $this->findInvite($settings, $pendingEmail);
+            $auth = $this->loadAuth();
+            $invite = $this->findInvite($auth, $pendingEmail);
 
             if (!$invite) {
                 return ['success' => false, 'message' => 'Einladung ist nicht mehr gültig'];
             }
 
             // Einladung aktivieren
-            $emails = $settings['auth']['emails'] ?? [];
+            $emails = $auth['emails'] ?? [];
             if (!in_array($pendingEmail, array_map([$this, 'normalizeEmail'], $emails), true)) {
-                $settings['auth']['emails'][] = $pendingEmail;
+                $auth['emails'][] = $pendingEmail;
             }
 
             // Einladung entfernen
-            $settings['auth']['invites'] = array_values(array_filter(
-                $settings['auth']['invites'],
+            $auth['invites'] = array_values(array_filter(
+                $auth['invites'],
                 fn($i) => $this->normalizeEmail($i['email'] ?? '') !== $pendingEmail
             ));
 
-            $this->settingsStorage->write($settings);
+            $this->authStorage->write($auth);
         }
         
         // Erfolg!
@@ -303,7 +340,8 @@ class AuthService {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         
         unset($_SESSION['auth_code'], $_SESSION['auth_code_expires'], $_SESSION['auth_attempts'], $_SESSION['auth_pending_email']);
-        
+        $this->throttle->clearFailures($clientIp);
+
         LogService::success('AuthService', 'User authenticated', [
             'email' => $_SESSION['auth_email'] ?? 'unknown'
         ]);
@@ -338,20 +376,24 @@ class AuthService {
     }
     
     /**
-     * Prüft ob Account gesperrt ist
+     * Sperrmeldung fuer die Client-IP oder null, falls nicht gesperrt.
      */
-    private function isLockedOut(): bool {
-        if (!isset($_SESSION['auth_lockout'])) {
-            return false;
+    private function getLockMessage(string $clientIp): ?string {
+        $seconds = $this->throttle->lockedSeconds($clientIp);
+        if ($seconds <= 0) {
+            return null;
         }
-        
-        if (time() >= $_SESSION['auth_lockout']) {
-            unset($_SESSION['auth_lockout']);
-            $_SESSION['auth_attempts'] = 0;
-            return false;
-        }
-        
-        return true;
+
+        $minutes = (int) ceil($seconds / 60);
+        return 'Zu viele Versuche. Bitte warte ' . $minutes . ($minutes === 1 ? ' Minute.' : ' Minuten.');
+    }
+
+    /**
+     * Client-IP fuer das Rate Limiting. Bewusst REMOTE_ADDR: Forwarded-Header sind faelschbar.
+     */
+    private function getClientIp(): string {
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+        return is_string($ip) && $ip !== '' ? $ip : 'unknown';
     }
     
     /**
@@ -540,37 +582,37 @@ class AuthService {
      * Gibt Admin-Emails zurück
      */
     public function getAdminEmails(): array {
-        $settings = $this->getSettings();
-        return $settings['auth']['emails'] ?? [];
+        $auth = $this->loadAuth();
+        return $auth['emails'] ?? [];
     }
 
     /**
      * Gibt offene Einladungen zurück
      */
     public function getPendingInvites(): array {
-        $settings = $this->getSettings();
-        return $settings['auth']['invites'] ?? [];
+        $auth = $this->loadAuth();
+        return $auth['invites'] ?? [];
     }
 
     /**
      * Erstellt eine neue Einladung
      */
     public function createInvite(string $email, string $createdBy = ''): array {
-        $settings = $this->getSettings();
+        $auth = $this->loadAuth();
         $email = $this->normalizeEmail($email);
 
         if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return ['success' => false, 'message' => 'Ungültige Email-Adresse'];
         }
 
-        $emails = $settings['auth']['emails'] ?? [];
+        $emails = $auth['emails'] ?? [];
         $emailsNormalized = array_map([$this, 'normalizeEmail'], $emails);
 
         if (in_array($email, $emailsNormalized, true)) {
             return ['success' => false, 'message' => 'Diese Email ist bereits Admin'];
         }
 
-        foreach ($settings['auth']['invites'] as $invite) {
+        foreach ($auth['invites'] as $invite) {
             if ($this->normalizeEmail($invite['email'] ?? '') === $email) {
                 return ['success' => false, 'message' => 'Für diese Email existiert bereits eine Einladung'];
             }
@@ -579,14 +621,14 @@ class AuthService {
         $createdAt = time();
         $expiresAt = $createdAt + $this->inviteExpiry;
 
-        $settings['auth']['invites'][] = [
+        $auth['invites'][] = [
             'email' => $email,
             'createdAt' => $createdAt,
             'expiresAt' => $expiresAt,
             'createdBy' => $createdBy
         ];
 
-        $this->settingsStorage->write($settings);
+        $this->authStorage->write($auth);
 
         // Einladung per Email versenden (Link mit Prefill)
         $expiryMinutes = ceil($this->inviteExpiry / 60);
@@ -603,7 +645,7 @@ class AuthService {
                    "$inviteLink\n\n" .
                    "Wenn du diese Einladung nicht erwartest, kannst du diese Email ignorieren.";
 
-        $siteName = trim($settings['site']['title'] ?? '') ?: 'Info-Hub';
+        $siteName = $this->getSiteName();
         $mailSent = $this->sendMail($email, "$siteName - Admin Einladung", $message);
 
         if (!$mailSent) {
@@ -622,9 +664,9 @@ class AuthService {
      * Entfernt eine Admin-Email (letzte darf nicht gelöscht werden)
      */
     public function removeAdminEmail(string $email): array {
-        $settings = $this->getSettings();
+        $auth = $this->loadAuth();
         $email = $this->normalizeEmail($email);
-        $emails = $settings['auth']['emails'] ?? [];
+        $emails = $auth['emails'] ?? [];
         $emailsNormalized = array_map([$this, 'normalizeEmail'], $emails);
 
         if (!in_array($email, $emailsNormalized, true)) {
@@ -635,12 +677,12 @@ class AuthService {
             return ['success' => false, 'message' => 'Die letzte Admin-Email kann nicht gelöscht werden'];
         }
 
-        $settings['auth']['emails'] = array_values(array_filter(
+        $auth['emails'] = array_values(array_filter(
             $emails,
             fn($e) => $this->normalizeEmail($e) !== $email
         ));
 
-        $this->settingsStorage->write($settings);
+        $this->authStorage->write($auth);
         LogService::info('AuthService', 'Admin email removed', ['email' => $email]);
 
         return ['success' => true, 'message' => 'Admin entfernt'];
@@ -650,20 +692,20 @@ class AuthService {
      * Entfernt eine offene Einladung
      */
     public function removeInvite(string $email): array {
-        $settings = $this->getSettings();
+        $auth = $this->loadAuth();
         $email = $this->normalizeEmail($email);
 
-        $before = count($settings['auth']['invites'] ?? []);
-        $settings['auth']['invites'] = array_values(array_filter(
-            $settings['auth']['invites'] ?? [],
+        $before = count($auth['invites'] ?? []);
+        $auth['invites'] = array_values(array_filter(
+            $auth['invites'] ?? [],
             fn($i) => $this->normalizeEmail($i['email'] ?? '') !== $email
         ));
 
-        if (count($settings['auth']['invites']) === $before) {
+        if (count($auth['invites']) === $before) {
             return ['success' => false, 'message' => 'Einladung nicht gefunden'];
         }
 
-        $this->settingsStorage->write($settings);
+        $this->authStorage->write($auth);
         LogService::info('AuthService', 'Invite removed', ['email' => $email]);
 
         return ['success' => true, 'message' => 'Einladung entfernt'];

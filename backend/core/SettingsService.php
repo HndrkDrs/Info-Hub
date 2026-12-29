@@ -6,12 +6,6 @@
  * damit API-Endpoints nur noch Transport und Response-Mapping uebernehmen.
  */
 
-require_once __DIR__ . '/ConfigService.php';
-require_once __DIR__ . '/LogService.php';
-require_once __DIR__ . '/MediaPathHelper.php';
-require_once __DIR__ . '/SecurityHelper.php';
-require_once __DIR__ . '/StorageService.php';
-
 class SettingsService {
 
     private StorageService $storage;
@@ -56,17 +50,8 @@ class SettingsService {
         $responseSettings = $settings;
         $responseSettings['legal'] = SecurityHelper::normalizeLegalSettings($responseSettings['legal'] ?? []);
 
-        if (isset($responseSettings['auth']['email'])) {
-            $responseSettings['auth']['emailMasked'] = $this->maskEmail((string) $responseSettings['auth']['email']);
-        }
-
-        if (isset($responseSettings['auth']['emails']) && is_array($responseSettings['auth']['emails'])) {
-            $responseSettings['auth']['emailsMasked'] = array_map(function($email) {
-                return $this->maskEmail((string) $email);
-            }, $responseSettings['auth']['emails']);
-        }
-
-        unset($responseSettings['auth']['email'], $responseSettings['auth']['emails'], $responseSettings['auth']['invites'], $responseSettings['system']);
+        // Admins/Einladungen liegen in auth.json; ein Altbestand in settings.json wird nie ausgeliefert.
+        unset($responseSettings['auth'], $responseSettings['system']);
         $responseSettings['system']['mailFromAddress'] = $this->configService->getMailFromAddress($fallbackHost, $adminEmail);
 
         return $responseSettings;
@@ -214,7 +199,7 @@ class SettingsService {
             }
 
             $color = $themeInput[$key];
-            if ($this->isValidHexColor($color)) {
+            if (StyleValues::isHexColor($color)) {
                 $settings['theme'][$key] = $color;
             }
         }
@@ -291,14 +276,6 @@ class SettingsService {
         }
 
         return $settings;
-    }
-
-    private function maskEmail(string $email): string {
-        return '***' . substr($email, -10);
-    }
-
-    private function isValidHexColor(mixed $value): bool {
-        return is_string($value) && preg_match('/^#[0-9a-fA-F]{6}$/', $value) === 1;
     }
 
     private function normalizeHeaderPlaceholder(mixed $value): ?string {

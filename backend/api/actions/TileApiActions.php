@@ -51,10 +51,9 @@ class TileApiActions implements ApiActionGroupInterface {
             },
 
             'get_tile_types' => static function() use ($context, $responder): void {
-                $responder->success([
-                    'types' => $context->tileService()->getAvailableTypes(),
-                    'typesWithMeta' => $context->tileService()->getAvailableTypesWithMeta(),
-                ]);
+                $types = $context->tileService()->getAvailableTypesWithMeta();
+                // 'types' bleibt aus Kompatibilitaet erhalten und ist identisch mit 'typesWithMeta'
+                $responder->success(['types' => $types, 'typesWithMeta' => $types]);
             },
         ];
     }

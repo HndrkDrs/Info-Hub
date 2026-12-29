@@ -81,10 +81,6 @@ const V2State = (function() {
         return _tiles.find(t => t.id === id) || null;
     }
     
-    function getRenderedSectionById(id) {
-        return _renderedSections.find(section => section.id === id) || null;
-    }
-    
     /**
      * Aktualisiert Tiles und gerenderten HTML nach Server-Response
      */
@@ -93,21 +89,6 @@ const V2State = (function() {
         if (renderedSections) {
             _renderedSections = renderedSections;
         }
-        emit('state:tiles-changed', { tiles: _tiles, sections: _renderedSections });
-    }
-    
-    /**
-     * Entfernt eine Tile
-     */
-    function removeTile(id) {
-        _tiles = _tiles.filter(t => t.id !== id);
-        
-        if (_selectedTileId === id) {
-            _selectedTileId = null;
-            emit('state:selection-changed', { selectedId: null });
-        }
-        
-        setDirty(true);
         emit('state:tiles-changed', { tiles: _tiles, sections: _renderedSections });
     }
     
@@ -164,8 +145,8 @@ const V2State = (function() {
         on, off, emit,
         // Tiles
         getTiles, getRenderedSections,
-        getTileById, getRenderedSectionById,
-        setTiles, removeTile,
+        getTileById,
+        setTiles,
         // Selection
         getSelectedTileId, selectTile, deselectAll,
         // Settings

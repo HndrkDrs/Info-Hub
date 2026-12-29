@@ -1,13 +1,21 @@
 /* ImageTile JavaScript - Lightbox Funktionalität */
 
+// Der Container (ImageTile::getPageMarkup()) existiert nur auf der Seite, nicht im Editor-Canvas
+
 function openLightbox(src) {
+    const lightbox = document.getElementById('lightbox');
+    if (!lightbox) return;
+
     document.getElementById('lightbox-img').src = src;
-    document.getElementById('lightbox').classList.add('active');
+    lightbox.classList.add('active');
     document.body.style.overflow = 'hidden';
 }
 
 function closeLightbox() {
-    document.getElementById('lightbox').classList.remove('active');
+    const lightbox = document.getElementById('lightbox');
+    if (!lightbox?.classList.contains('active')) return;
+
+    lightbox.classList.remove('active');
     document.body.style.overflow = '';
 }
 
@@ -28,7 +36,7 @@ document.addEventListener('click', (e) => {
 
 // Keyboard-Support: Enter/Space öffnet Lightbox
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
+    if ((e.key === 'Enter' || e.key === ' ') && document.getElementById('lightbox')) {
         const closeTrigger = e.target.closest('[data-lightbox-close]');
         if (closeTrigger) {
             e.preventDefault();

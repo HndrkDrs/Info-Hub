@@ -3,6 +3,9 @@
  * Test: v2 editor.php renders without PHP errors
  */
 
+require_once dirname(__DIR__) . '/sandbox.php';
+TestSandbox::ensure();
+
 // Fake session BEFORE config.php sessions settings
 @session_start();
 $_SESSION['authenticated'] = true;
@@ -18,8 +21,22 @@ include __DIR__ . '/../../backend/v2/editor.php';
 error_reporting($oldLevel);
 $html = ob_get_clean();
 
+// Jedes Editor-Modul muss in der Import-Map stehen, sonst laedt der Browser es doppelt (mit und ohne Cachebuster)
+preg_match('~<script type="importmap">(.*?)</script>~s', $html, $importMapMatch);
+$importMap = json_decode($importMapMatch[1] ?? '', true)['imports'] ?? [];
+$unmappedModules = [];
+foreach (glob(__DIR__ . '/../../assets/js/v2/*.js') as $moduleFile) {
+    $moduleName = basename($moduleFile, '.js');
+    $target = $importMap["../../assets/js/v2/{$moduleName}.js"] ?? '';
+    if ($moduleName !== 'boot' && strpos($target, "../../assets/js/v2/{$moduleName}.js?v=") !== 0) {
+        $unmappedModules[] = $moduleName;
+    }
+}
+
 // Validate
 $checks = [
+    'Import map covers every editor module' => $unmappedModules === [],
+    'Import map precedes the first module script' => strpos($html, 'type="importmap"') < strpos($html, 'type="module"'),
     'HTML length > 1000' => strlen($html) > 1000,
     'Has V2_CONFIG' => strpos($html, 'V2_CONFIG') !== false,
     'Has renderedSections' => strpos($html, 'renderedSections') !== false,

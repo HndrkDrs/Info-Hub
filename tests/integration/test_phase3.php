@@ -3,6 +3,9 @@
  * Phase 3 Tests - V2 module graph + legacy cleanup
  */
 
+require_once dirname(__DIR__) . '/sandbox.php';
+TestSandbox::ensure();
+
 $root = dirname(__DIR__, 2);
 
 echo "=== PHASE 3 TESTS ===\n\n";
@@ -103,9 +106,8 @@ foreach ($legacyFiles as $file) {
 }
 
 echo "\n--- PHP syntax ---\n";
-$phpExe = 'C:\\xampp\\php\\php.exe';
 foreach (['backend/editor.php', 'backend/v2/editor.php', 'backend/backup.php'] as $file) {
-    $output = shell_exec("\"$phpExe\" -l \"$root/$file\" 2>&1");
+    $output = (string) shell_exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg("$root/$file") . ' 2>&1');
     check("PHP syntax OK: $file", strpos($output, 'No syntax errors') !== false);
 }
 
@@ -113,4 +115,5 @@ echo "\n============================\n";
 echo "PHASE 3 RESULTS: $pass passed, $fail failed\n";
 echo "============================\n";
 
+echo $fail === 0 ? "ALL CHECKS PASSED\n" : "SOME CHECKS FAILED\n";
 exit($fail > 0 ? 1 : 0);

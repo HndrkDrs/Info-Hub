@@ -54,6 +54,21 @@ Aktuelle Suite-Tags:
 
 Die Suite-Gruppierung wird in `tests/manifest.php` gepflegt.
 
-Der Browser-Smoke-Test `v2-browser-boot-smoke` startet einen echten Headless-Browser gegen eine lokale Harness-Seite und prueft den V2-Modul-Bootpfad inklusive Cachebuster-URLs. Standardmaessig nutzt er einen bereits laufenden lokalen Server auf `localhost:8000` oder startet bei Bedarf selbst einen PHP Built-in Server. Falls Edge/Chrome nicht an den ueblichen Pfaden liegt, kann der Browser ueber `INFO_HUB_BROWSER_BIN` gesetzt werden.
+## Sandbox: Tests beruehren keine echten Daten
+
+Jeder Test laeuft gegen einen eigenen, leeren Laufzeitzustand (`index.html`, `backend/{data,media,archive,logs}`) in einem Temp-Verzeichnis, gestartet mit den `*.example.json`-Daten:
+
+- `tests/run.php` legt pro Test eine Sandbox an und entfernt sie danach.
+- Integrationstests rufen `TestSandbox::ensure()` auf (`tests/sandbox.php`) und sind damit auch bei direktem Aufruf (`php tests/integration/test_x.php`) isoliert.
+- Die Umschaltung erfolgt ueber `INFOHUB_RUNTIME_ROOT` und `backend/core/RuntimePaths.php`; sie greift nur in CLI-Prozessen, nie bei Web-Requests.
+- Als Sicherung vergleicht der Runner vor und nach jedem Test den echten Zustand und markiert den Test als fehlgeschlagen, falls sich etwas geaendert hat.
+
+Neue Integrationstests muessen deshalb `TestSandbox::ensure()` aufrufen und Pfade ueber `RuntimePaths` bilden. Die Sandbox laedt auch den Autoloader; Unit-Tests binden `backend/core/autoload.php` selbst ein.
+
+## Wann ein Test als bestanden gilt
+
+Exit-Code 0 **und** die Abschlussmeldung `ALL CHECKS PASSED` (bzw. `ALL TESTS PASSED`). Ein vorzeitiges `exit()`, auch im getesteten Code, zaehlt damit als Fehlschlag.
+
+Der Browser-Smoke-Test `v2-browser-boot-smoke` startet einen eigenen PHP Built-in Server (erbt die Sandbox) und einen Headless-Browser gegen eine lokale Harness-Seite und prueft den V2-Modul-Bootpfad inklusive Cachebuster-URLs. Falls Edge/Chrome nicht an den ueblichen Pfaden liegt, kann der Browser ueber `INFO_HUB_BROWSER_BIN` gesetzt werden.
 
 Manuelle E2E-Szenarien werden ueber denselben Runner mit `--suite=e2e` ausgegeben. Der Runner fuehrt diese nicht automatisch aus, sondern listet die zu pruefenden Schritte aus `tests/e2e/*.md`.

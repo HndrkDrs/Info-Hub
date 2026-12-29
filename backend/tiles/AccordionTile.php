@@ -30,6 +30,17 @@ class AccordionTile extends TileBase {
     public function getDescription(): string {
         return 'Auf-/zuklappbare Bereiche für kompakte Infos';
     }
+
+    public function getIcon(): string {
+        return '📋';
+    }
+
+    public function getDefaultData(): array {
+        return [
+            'section1_heading' => 'Abschnitt 1',
+            'section1_content' => 'Inhalt hier...',
+        ];
+    }
     
     public function getFieldMeta(): array {
         $meta = [

@@ -1,11 +1,11 @@
-﻿# Deployment & Wartung - Info-Hub
+# Deployment & Wartung - Info-Hub
 
 > Setup-Anleitung für Administratoren
 
 ## Systemanforderungen
 
-- PHP 7.4 oder höher
-- Webserver (Apache mit mod_rewrite oder nginx)
+- PHP 8.0 oder höher mit `fileinfo` und `dom`; optional `gd` (Bild-Platzhalter), `zip` (Backup-Export), `mbstring`
+- Apache mit `mod_rewrite` und erlaubten `.htaccess`-Dateien. Auf nginx greifen die `.htaccess`-Sperren nicht: `backend/data/`, `backend/logs/`, `backend/archive/` und `*.json` müssen dort in der Server-Konfiguration gesperrt werden, sonst sind Admin-Adressen und Logs öffentlich lesbar.
 - `mail()` Funktion für Email-Versand
 - Schreibrechte für:
   - `/backend/data/`
@@ -45,14 +45,17 @@ https://subdomain.example.com/backend/setup.php
 
 Eingaben:
 - Admin-Email-Adresse
+- Absender-Adresse für Mails (wird vorgeschlagen)
 - Seiten-Titel
-- Optional: Header-Bild
+- Optional: Footer-Text und Header-Bild
 
 Das Setup erstellt automatisch:
-- `settings.json` mit Konfiguration
-- `tiles.json` (leer)
-- `.htaccess` mit Sicherheitsregeln
-- Löscht `setup.php` selbst
+- `config.php` aus `config.example.php`, falls noch nicht vorhanden, mit der Absender-Adresse
+- `settings.json`, `auth.json` (Admin-Adresse) und eine leere `tiles.json`
+- `backend/.htaccess`, falls sie fehlt
+- Danach löscht sich `setup.php` selbst (nicht auf `localhost` und nicht bei `DEBUG_MODE`)
+
+Ist bereits ein Admin eingetragen, leitet `setup.php` nur noch zum Login weiter.
 
 ### 4. Login testen
 
@@ -108,8 +111,10 @@ tail -f /var/www/subdomain/backend/logs/app.log
 
 ### Backup erstellen
 
+Die Backup-Verwaltung im Editor sichert Inhalte und Medien, aber bewusst keine Zugänge (`auth.json`). Für eine vollständige Sicherung des Servers:
+
 ```bash
-tar -czf backup_$(date +%Y%m%d).tar.gz backend/data/ backend/media/
+tar -czf backup_$(date +%Y%m%d).tar.gz backend/config.php backend/data/ backend/media/
 ```
 
 ### Restore
@@ -124,12 +129,13 @@ tar -xzf backup_20260112.tar.gz
 
 ### CSRF-Schutz
 
-Alle POST-Requests im Editor erfordern einen CSRF-Token.
+Schreibende API-Actions sind nur per POST mit gültigem CSRF-Token erlaubt.
 Der Token wird bei jedem Login neu generiert.
 
 ### Session-Sicherheit
 
 - Session wird nach Login regeneriert (`session_regenerate_id`)
+- Cookie mit `HttpOnly`, `SameSite` (Standard `Lax`, in `config.php` überschreibbar) und `Secure` unter HTTPS
 - Timeout nach 1 Stunde Inaktivität
 - Automatische Verlängerung bei Aktivität
 
@@ -224,6 +230,9 @@ Info-Hub unterstützt mehrere Administratoren. Der erste Admin wird beim Setup f
 - Beide Admins sollten gleichzeitig am Rechner sein
 - Abgelaufene Einladungen werden automatisch bereinigt
 - Jeder Admin meldet sich per eigenem Email-Code an (keine geteilten Zugänge)
+- Login-Sperre: 3 Fehlversuche je Client-IP (`REMOTE_ADDR`) sperren für 10 Minuten, höchstens 5 Code-Mails je Adresse in 15 Minuten (`MAX_LOGIN_ATTEMPTS`, `LOGIN_LOCKOUT_DURATION`, `MAX_LOGIN_CODE_REQUESTS`). Hinter einem Reverse-Proxy teilen sich alle Besucher dieselbe IP; dann gilt die Sperre für alle.
+- Admins und Einladungen liegen in `backend/data/auth.json`, getrennt von `settings.json`. Backups enthalten sie nicht, ein Restore setzt also keine Zugänge zurück. Ältere Installationen werden beim ersten Login automatisch migriert.
+- **Rollback auf eine Version vor dieser Trennung:** vorher den Inhalt von `auth.json` als `"auth"`-Block zurück in `settings.json` kopieren, sonst findet die alte Version keine Admins.
 
 ---
 
@@ -314,7 +323,7 @@ php -r "mail('test@example.com', 'Test', 'Test Mail'); echo 'Mail sent';"
 
 Falls das nicht funktioniert:
 - Kontaktiere den Hosting-Provider
-- Oder nutze einen externen SMTP-Service (erfordert Änderung in `AuthService.php`)
+- Oder nutze einen externen SMTP-Service (erfordert eine Code-Änderung; der Versand steckt in `AuthService::sendMail()`)
 
 ### Problem: Mails kommen nicht an (externer Empfänger)
 
@@ -342,6 +351,8 @@ Wenn der externe Mailversand nicht aktiviert werden soll/kann, können Ehrenamtl
 Einladungen sind standardmäßig 1 Stunde gültig. Bei Ablauf einfach die alte Einladung löschen und eine neue versenden. Einstellbar via `ADMIN_INVITE_EXPIRY` in `config.php`.
 
 ---
+
+## Einbetten
 
 Die generierte Seite kann in andere Websites eingebettet werden:
 

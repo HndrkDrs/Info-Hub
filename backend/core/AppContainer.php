@@ -33,7 +33,11 @@ class AppContainer {
 
     public function authService(): AuthService {
         return $this->service('auth', function(): AuthService {
-            return new AuthService($this->storage('settings.json'));
+            return new AuthService(
+                $this->storage('settings.json'),
+                $this->storage('auth.json'),
+                LoginThrottle::fromConfig($this->storage('login_throttle.json'))
+            );
         });
     }
 
@@ -42,8 +46,7 @@ class AppContainer {
             return new BackupService(
                 $this->storage('tiles.json'),
                 $this->storage('settings.json'),
-                $this->fileSystem(),
-                $this->backendRoot
+                $this->fileSystem()
             );
         });
     }

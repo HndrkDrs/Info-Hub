@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/sandbox.php';
+TestSandbox::ensure();
+
 require_once __DIR__ . '/../../backend/config.php';
-require_once __DIR__ . '/../../backend/core/LogService.php';
-require_once __DIR__ . '/../../backend/core/StorageService.php';
-require_once __DIR__ . '/../../backend/core/ConfigService.php';
-require_once __DIR__ . '/../../backend/core/SettingsService.php';
 require_once dirname(__DIR__) . '/api_endpoint_test_helper.php';
 
 function settingsCheck(string $name, bool $condition): bool {
@@ -79,8 +78,7 @@ try {
     $checks['get_settings returns valid JSON'] = is_array($getResponse['json']);
     $checks['get_settings returns success true'] = ($getResponse['json']['success'] ?? false) === true;
     $checks['get_settings response matches SettingsService'] = ($getResponse['json']['settings'] ?? null) == $expectedEditorSettings;
-    $checks['get_settings masks admin emails'] = !isset($getResponse['json']['settings']['auth']['emails'])
-        && isset($getResponse['json']['settings']['auth']['emailsMasked']);
+    $checks['get_settings exposes no auth data'] = !array_key_exists('auth', $getResponse['json']['settings'] ?? []);
 } finally {
     $storage->write($originalSettings);
 }

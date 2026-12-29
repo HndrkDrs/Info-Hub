@@ -223,7 +223,12 @@ function resetIframeModalConfig() {
     content.style.setProperty('--iframe-modal-bg-offset', '0px');
 }
 
+// Das Modal (IframeTile::getPageMarkup()) existiert nur auf der Seite, nicht im Editor-Canvas
+
 function openIframeModal(url, title, trigger) {
+    const modal = document.getElementById('iframe-modal');
+    if (!modal) return;
+
     const titleEl = document.getElementById('iframe-modal-title');
     if (title && title.trim() !== '') {
         titleEl.textContent = title;
@@ -236,14 +241,17 @@ function openIframeModal(url, title, trigger) {
     applyIframeModalConfig(trigger);
 
     document.getElementById('iframe-modal-frame').src = url;
-    document.getElementById('iframe-modal').classList.add('active');
+    modal.classList.add('active');
     document.body.style.overflow = 'hidden';
     ensureIframeModalParallaxObserver();
     syncIframeModalParallax();
 }
 
 function closeIframeModal() {
-    document.getElementById('iframe-modal').classList.remove('active');
+    const modal = document.getElementById('iframe-modal');
+    if (!modal?.classList.contains('active')) return;
+
+    modal.classList.remove('active');
     document.getElementById('iframe-modal-frame').src = ''; // Stoppt Laden
     resetIframeModalConfig();
     document.body.style.overflow = '';

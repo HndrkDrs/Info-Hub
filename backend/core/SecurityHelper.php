@@ -275,6 +275,9 @@ class SecurityHelper {
 
     /**
      * Bereinigt vereinfachtes HTML fuer modale Rechtstexte.
+     *
+     * Idempotent: Das Ergebnis wird gespeichert und im Editor erneut bearbeitet,
+     * daher darf ein weiterer Durchlauf weder <br> hinzufuegen noch Zeichen umkodieren.
      */
     public static function sanitizeLegalText($html): string {
         if (!is_string($html)) {
@@ -287,7 +290,9 @@ class SecurityHelper {
         }
 
         $html = str_replace(["\r\n", "\r"], "\n", $html);
-        $html = nl2br($html, false);
+        // Nur Zeilenumbrueche umwandeln, denen nicht bereits ein <br> vorausgeht.
+        $html = preg_replace('/<br\s*\/?>[ \t]*\n/i', "<br>\n", $html) ?? $html;
+        $html = preg_replace('/(?<!<br>)\n/i', "<br>\n", $html) ?? $html;
         $html = preg_replace('/<br\s*\/?>\s*<br\s*\/?>/i', '<br><br>', $html) ?? $html;
 
         if (!class_exists('DOMDocument')) {
@@ -297,7 +302,9 @@ class SecurityHelper {
         $previous = libxml_use_internal_errors(true);
 
         $dom = new DOMDocument('1.0', 'UTF-8');
-        $wrappedHtml = '<!DOCTYPE html><html><body><div id="legal-root">' . $html . '</div></body></html>';
+        // Ohne Charset-Angabe liest libxml die Eingabe als ISO-8859-1 und zerstoert Umlaute.
+        $wrappedHtml = '<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"></head>'
+            . '<body><div id="legal-root">' . $html . '</div></body></html>';
         $dom->loadHTML($wrappedHtml, LIBXML_HTML_NODEFDTD | LIBXML_HTML_NOIMPLIED);
 
         $root = $dom->getElementById('legal-root');
@@ -413,24 +420,16 @@ class SecurityHelper {
         $issues = [];
         $recommendations = [];
         
-        $dirs = [
-            __DIR__ . '/../media/images',
-            __DIR__ . '/../media/downloads',
-            __DIR__ . '/../media/header',
-            __DIR__ . '/../media/backgrounds',
-            __DIR__ . '/../data',
-            __DIR__ . '/../logs',
-            __DIR__ . '/../archive'
-        ];
-        
-        foreach ($dirs as $dir) {
+        $backendPrefix = RuntimePaths::backend() . '/';
+
+        foreach (RuntimePaths::writableDirectories() as $dir) {
             $isDir = is_dir($dir);
             $isReadable = is_readable($dir);
             $isWritable = is_writable($dir);
-            
+
             if (!$isDir || !$isReadable || !$isWritable) {
                 $issues[] = [
-                    'dir' => str_replace(__DIR__ . '/../', '', $dir),
+                    'dir' => str_replace($backendPrefix, '', $dir),
                     'exists' => $isDir,
                     'readable' => $isReadable,
                     'writable' => $isWritable

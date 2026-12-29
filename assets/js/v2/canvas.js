@@ -1,6 +1,8 @@
 import V2State from './state.js';
 import V2Api from './api-client.js';
 import V2Settings from './settings.js';
+import { askBeforeDelete } from './delete-dialog.js';
+import { tileHasContent } from './tile-defaults.js';
 import { showToast } from './toast.js';
 
 /**
@@ -427,8 +429,6 @@ const V2Canvas = (function() {
     
     // === Toolbar ===
     
-    const _noLayoutTypes = ['separator', 'section'];
-    const _noColorTypes = ['separator'];
     const _tileColorOptions = [
         { value: 'default', label: 'Standard' },
         { value: 'white', label: 'Weiß' },
@@ -456,8 +456,9 @@ const V2Canvas = (function() {
             document.getElementById('tbStyle').value = tile.style || 'card';
             syncToolbarColorControl(tile);
 
-            const showLayout = !_noLayoutTypes.includes(tile.type);
-            const showColor = !_noColorTypes.includes(tile.type);
+            const typeDef = V2State.getTileTypes()[tile.type] || {};
+            const showLayout = !typeDef.fullWidth;
+            const showColor = typeDef.colorOption !== false;
 
             toolbar.querySelectorAll('[data-tb-group="layout"]').forEach(el => {
                 el.style.display = showLayout ? '' : 'none';
@@ -565,49 +566,68 @@ const V2Canvas = (function() {
         }
     }
     
+    /**
+     * Ob gerade ein Formular, Dialog, Popup oder Menü die Tastatur braucht.
+     */
+    function isKeyboardCaptured() {
+        const visibleOverlay = [...document.querySelectorAll('.v2-modal-overlay')]
+            .some((overlay) => getComputedStyle(overlay).display !== 'none');
+
+        return visibleOverlay
+            || document.querySelector('dialog[open]') !== null
+            || document.querySelector('.v2-type-popup[style*="block"]') !== null
+            || Boolean(getContextMenuModule()?.isOpen());
+    }
+
+    /**
+     * Tastenkürzel: N einfügen, Enter bearbeiten, Strg+D duplizieren, Entf/Rücktaste löschen, Escape abwählen.
+     */
     function onKeyDown(e) {
-        // Don't handle keyboard shortcuts when typing in inputs
-        if (e.target.matches('input, textarea, select')) return;
-        // Don't handle when a modal or popup is open
-        if (document.querySelector('.v2-modal-overlay') || document.querySelector('.v2-type-popup[style*="block"]')) return;
-        const contextMenu = getContextMenuModule();
-        if (contextMenu && contextMenu.isOpen()) return;
-        
+        // Gehaltene Tasten nicht wiederholen (z.B. mehrfach duplizieren)
+        if (e.defaultPrevented || e.repeat || e.isComposing) return;
+
+        const target = e.target instanceof Element ? e.target : document.body;
+        if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
+        if (isKeyboardCaptured()) return;
+
         const selectedId = V2State.getSelectedTileId();
-        
-        switch(e.key) {
+        const hasModifier = e.ctrlKey || e.metaKey || e.altKey;
+
+        switch (e.key) {
             case 'Escape':
                 V2State.deselectAll();
                 break;
             case 'Delete':
             case 'Backspace':
-                if (selectedId) {
+                if (selectedId && !hasModifier) {
                     e.preventDefault();
                     V2.deleteSelectedTile();
                 }
                 break;
             case 'Enter':
-                if (selectedId) {
+                // Fokussierte Bedienelemente lösen mit Enter ihre eigene Aktion aus
+                if (selectedId && !hasModifier && !target.closest('button, a, summary, [data-v2-action]')) {
                     e.preventDefault();
                     V2.editSelectedTile();
                 }
                 break;
             case 'd':
             case 'D':
-                if ((e.ctrlKey || e.metaKey) && selectedId) {
+                if ((e.ctrlKey || e.metaKey) && !e.altKey && selectedId) {
                     e.preventDefault();
                     V2.duplicateSelectedTile();
                 }
                 break;
             case 'n':
             case 'N':
-                if (!e.ctrlKey && !e.metaKey) {
+                if (!hasModifier) {
+                    e.preventDefault();
                     V2.addTile();
                 }
                 break;
         }
     }
-    
+
     // === Refresh einzelner Tile ===
     
     /**
@@ -624,6 +644,8 @@ const V2Canvas = (function() {
             
             if (tilesRes.success && renderRes.success) {
                 V2State.setTiles(tilesRes.tiles, renderRes.sections);
+            } else {
+                V2.toast('Fehler beim Aktualisieren: ' + (tilesRes.error || renderRes.error || ''), 'error');
             }
         } catch(err) {
             console.error('[Canvas] refreshTile failed:', err);
@@ -843,62 +865,36 @@ const V2 = (function() {
     
     // === Tile Actions ===
     
-    function addTile() {
-        // Nutze das Insert-System falls verfügbar (zeigt Typ-Popup)
-        const insertModule = getInsertModule();
-        const addBtn = document.querySelector('.v2-add-tile-btn');
-        if (insertModule && addBtn) {
-            const tiles = V2State.getTiles();
-            const insertIndex = tiles.length; // am Ende
-            insertModule.showTypePopup(addBtn, insertIndex);
-            return;
-        }
-        
-        // Fallback: prompt-basiert
-        const types = V2State.getTileTypes();
-        const typeNames = Object.entries(types).map(([key, t]) => `${key} (${t.name})`);
-        const input = prompt('Tile-Typ wählen:\n\n' + typeNames.join('\n') + '\n\nTyp eingeben:');
-        if (!input) return;
-        
-        const type = input.trim().split(' ')[0];
-        if (!types[type]) {
-            toast('Unbekannter Typ: ' + type, 'error');
-            return;
-        }
-        
+    /**
+     * Öffnet die Typ-Auswahl: auf der leeren Seite am Button, sonst hinter der ausgewählten
+     * bzw. letzten Kachel.
+     */
+    async function addTile() {
+        const insertModule = getInsertModule() || (await loadInteractiveModules()).insert;
         const tiles = V2State.getTiles();
-        const maxPos = tiles.reduce((max, t) => Math.max(max, t.position || 0), 0);
-        
-        const newTile = {
-            type: type,
-            position: maxPos + 10,
-            size: ['separator', 'section'].includes(type) ? 'full' : 'medium',
-            style: ['separator', 'section'].includes(type) ? 'flat' : 'card',
-            colorScheme: 'default',
-            data: { title: 'Neue ' + types[type].name }
-        };
+        const selectedId = V2State.getSelectedTileId();
+        const selectedIndex = tiles.findIndex((tile) => tile.id === selectedId);
+        const insertIndex = selectedIndex >= 0 ? selectedIndex + 1 : tiles.length;
 
-        if (type === 'section') {
-            newTile.data.backgroundMode = 'default';
-            newTile.data.backgroundAttachment = 'content';
-            newTile.data.backgroundMotionPercent = 0;
-            newTile.data.backgroundDisplay = 'cover';
-            newTile.data.overlayEnabled = false;
-            newTile.data.overlayColorEnabled = true;
-            newTile.data.overlayColor = '#000000';
-            newTile.data.overlayOpacity = 35;
-            newTile.data.overlayBlurEnabled = false;
-            newTile.data.overlayBlurStrength = 24;
-        }
-        
-        saveTileAndRefresh(newTile);
+        const previousTile = tiles[insertIndex - 1];
+        const anchor = document.querySelector('.v2-add-tile-btn')
+            || (previousTile && document.querySelector(`.v2-tile-wrapper[data-tile-id="${previousTile.id}"]`))
+            || document.getElementById('tileGrid');
+        if (!anchor) return;
+
+        anchor.scrollIntoView({ block: 'nearest' });
+        insertModule.showTypePopup(anchor, insertIndex);
+        document.querySelector('.v2-type-popup .v2-type-option')?.focus();
     }
-    
-    async function saveTileAndRefresh(tileData, reselect = true) {
+
+    /**
+     * @returns {Promise<boolean>} ob gespeichert wurde
+     */
+    async function saveTileAndRefresh(tileData, reselect = true, successMessage = 'Gespeichert') {
         try {
             const result = await V2Api.saveTile(tileData);
             if (result.success) {
-                toast('Gespeichert', 'success');
+                toast(successMessage, 'success');
                 V2State.setDirty(true);
                 const tileId = result.tile?.id || tileData.id;
                 if (reselect && tileId) {
@@ -911,13 +907,14 @@ const V2 = (function() {
                 } else {
                     await V2Canvas.reloadAll();
                 }
-            } else {
-                toast('Fehler: ' + (result.errors || result.error || 'Unbekannt'), 'error');
+                return true;
             }
+            toast('Fehler: ' + (result.error || 'Unbekannt'), 'error');
         } catch(err) {
             console.error('[V2] saveTile failed:', err);
             toast('Speichern fehlgeschlagen', 'error');
         }
+        return false;
     }
     
     function editSelectedTile() {
@@ -978,29 +975,55 @@ const V2 = (function() {
 
     async function deleteSelectedTile() {
         const id = V2State.getSelectedTileId();
-        if (!id) return;
-        
+        if (id) {
+            await deleteTile(id);
+        }
+    }
+
+    let _deletePending = false;
+
+    /**
+     * Löscht eine Kachel. Hat sie Inhalt, fragt vorher ein Dialog nach (Abbrechen, Löschen, Ausblenden).
+     *
+     * @returns {Promise<'deleted'|'hidden'|'cancelled'|'failed'>}
+     */
+    async function deleteTile(id) {
         const tile = V2State.getTileById(id);
-        const name = tile?.data?.title || tile?.type || 'diese Kachel';
-        
-        if (!confirm(`"${name}" wirklich löschen?`)) return;
-        
+        if (!tile || _deletePending) return 'cancelled';
+
+        _deletePending = true;
         try {
-            const result = await V2Api.deleteTile(id);
-            if (result.success) {
-                V2State.deselectAll();
-                V2State.setDirty(true);
-                toast('Kachel gelöscht', 'success');
-                await V2Canvas.reloadAll();
-            } else {
-                toast('Löschen fehlgeschlagen', 'error');
+            const typeDef = V2State.getTileTypes()[tile.type];
+            if (tileHasContent(tile, typeDef)) {
+                const name = tile.data?.title || typeDef?.name || 'Diese Kachel';
+                const choice = await askBeforeDelete(name, { canHide: tile.visible !== false });
+                if (choice === 'cancel') return 'cancelled';
+                if (choice === 'hide') {
+                    const hidden = await saveTileAndRefresh({ ...tile, visible: false }, true, 'Kachel wird nicht mehr exportiert');
+                    return hidden ? 'hidden' : 'failed';
+                }
             }
+
+            const result = await V2Api.deleteTile(id);
+            if (!result.success) {
+                toast('Löschen fehlgeschlagen: ' + (result.error || 'Unbekannt'), 'error');
+                return 'failed';
+            }
+
+            V2State.deselectAll();
+            V2State.setDirty(true);
+            toast('Kachel gelöscht', 'success');
+            await V2Canvas.reloadAll();
+            return 'deleted';
         } catch(err) {
             console.error('[V2] deleteTile failed:', err);
             toast('Löschen fehlgeschlagen', 'error');
+            return 'failed';
+        } finally {
+            _deletePending = false;
         }
     }
-    
+
     // === Quick-Edit Actions (Toolbar) ===
     
     async function changeSize(newSize) {
@@ -1049,52 +1072,6 @@ const V2 = (function() {
             : { ...tile, colorScheme: newColor };
 
         await saveTileAndRefresh(updatedTile);
-    }
-    
-    async function moveUp() {
-        const id = V2State.getSelectedTileId();
-        if (!id) return;
-        await swapPosition(id, -1);
-    }
-    
-    async function moveDown() {
-        const id = V2State.getSelectedTileId();
-        if (!id) return;
-        await swapPosition(id, 1);
-    }
-    
-    async function swapPosition(tileId, direction) {
-        const tiles = V2State.getTiles();
-        const idx = tiles.findIndex(t => t.id === tileId);
-        if (idx === -1) return;
-        
-        const swapIdx = idx + direction;
-        if (swapIdx < 0 || swapIdx >= tiles.length) return;
-        
-        // Positionen tauschen
-        const positions = tiles.map((t, i) => ({
-            id: t.id,
-            position: (i === idx) ? tiles[swapIdx].position :
-                     (i === swapIdx) ? tiles[idx].position :
-                     t.position
-        }));
-        
-        try {
-            const result = await V2Api.updatePositions(positions);
-            if (result.success) {
-                V2State.setDirty(true);
-                await V2Canvas.reloadAll();
-                // Force re-select: deselect first so selectTile always fires
-                V2State.deselectAll();
-                // Use rAF to let DOM settle before repositioning toolbar
-                requestAnimationFrame(() => {
-                    V2State.selectTile(tileId);
-                });
-            }
-        } catch(err) {
-            console.error('[V2] swapPosition failed:', err);
-            toast('Position ändern fehlgeschlagen', 'error');
-        }
     }
     
     // === Publishing ===
@@ -1154,7 +1131,7 @@ const V2 = (function() {
                     _previewWindow.location.reload();
                 }
             } else {
-                toast('Veröffentlichung fehlgeschlagen: ' + (result.message || ''), 'error');
+                toast('Veröffentlichung fehlgeschlagen: ' + (result.error || ''), 'error');
             }
         } catch(err) {
             console.error('[V2] publish failed:', err);
@@ -1239,6 +1216,11 @@ const V2 = (function() {
 
         try {
             const result = await V2Api.quickRestoreLastPublish();
+            if (!result.success) {
+                toast(result.error || 'Quick-Restore fehlgeschlagen', 'error');
+                return;
+            }
+
             const safetyInfo = result.safetyBackupId ? ` Sicherheitskopie: ${result.safetyBackupId}.` : '';
             toast(`Veröffentlichung zurückgenommen.${safetyInfo}`, 'success');
             updateQuickRestoreState({ available: false, publishedLabel: '' });
@@ -1353,9 +1335,8 @@ const V2 = (function() {
     // === Public API ===
     return {
         init,
-        addTile, editSelectedTile, duplicateSelectedTile, deleteSelectedTile,
+        addTile, editSelectedTile, duplicateSelectedTile, deleteSelectedTile, deleteTile,
         changeSize, changeStyle, changeColor,
-        moveUp, moveDown,
         publish, openPreview, openSettings, logout, quickRestoreLastPublish,
         openContextMenu,
         toast
@@ -1363,14 +1344,13 @@ const V2 = (function() {
 })();
 
 // === Boot ===
-let _v2AutoInitStarted = false;
-
 function autoInitV2WhenReady() {
-    if (_v2AutoInitStarted) {
+    // Am Dokument statt im Modul merken: Browser ohne Import-Maps laden canvas.js zweimal
+    if (document.documentElement.dataset.v2InitStarted) {
         return;
     }
 
-    _v2AutoInitStarted = true;
+    document.documentElement.dataset.v2InitStarted = 'true';
     void V2.init();
 }
 

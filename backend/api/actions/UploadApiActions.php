@@ -74,7 +74,11 @@ class UploadApiActions implements ApiActionGroupInterface {
                     $_POST['path'] ?? null
                 );
 
-                $responder->json(['success' => $success]);
+                if ($success) {
+                    $responder->success();
+                } else {
+                    $responder->json(['success' => false, 'error' => 'Datei nicht gefunden oder nicht löschbar'], 404);
+                }
             },
 
             'list_files' => static function() use ($context, $responder): void {

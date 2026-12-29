@@ -1,29 +1,29 @@
 <?php
 /**
- * Quick test: narrow layout generation
+ * Test: Narrow-Layout wird generiert und beim Abschalten wieder entfernt.
+ *
+ * Laeuft ueber tests/run.php in einer Sandbox (RuntimePaths), schreibt also nie die echte Seite.
  */
+
+require_once dirname(__DIR__) . '/sandbox.php';
+TestSandbox::ensure();
+
 require_once __DIR__ . '/../../backend/config.php';
-require_once __DIR__ . '/../../backend/core/StorageService.php';
-require_once __DIR__ . '/../../backend/core/TileService.php';
-require_once __DIR__ . '/../../backend/core/LogService.php';
-require_once __DIR__ . '/../../backend/core/GeneratorService.php';
-require_once __DIR__ . '/../../backend/tiles/_registry.php';
 
-// Enable narrow layout temporarily
-$ss = new StorageService('settings.json');
-$s = $ss->read();
-$origNarrow = $s['theme']['narrowLayout'] ?? false;
-$origNarrowWidth = $s['theme']['narrowWidth'] ?? 960;
-$s['theme']['narrowLayout'] = true;
-$s['theme']['narrowWidth'] = 960;
-$ss->write($s);
+$storage = new StorageService('settings.json');
+$original = $storage->read();
+$originalTheme = $original['theme'] ?? [];
 
-// Generate 
-$g = new GeneratorService();
-$r = $g->generate();
-$html = file_get_contents(__DIR__ . '/../index.html');
+$narrowSettings = $original;
+$narrowSettings['theme']['narrowLayout'] = true;
+$narrowSettings['theme']['narrowWidth'] = 960;
+$storage->write($narrowSettings);
+
+$publishNarrow = (new GeneratorService())->generate();
+$html = (string) @file_get_contents(RuntimePaths::indexFile());
 
 $tests = [
+    'GENERATE_NARROW' => !empty($publishNarrow['success']),
     'NARROW_CSS' => strpos($html, 'Narrow Layout') !== false,
     'MAX_WIDTH' => strpos($html, 'max-width: 960px') !== false,
     'DARK_BG' => strpos($html, '#1a1a2e') !== false,
@@ -31,24 +31,24 @@ $tests = [
     'NARROW_SCALE_VAR' => strpos($html, '--narrow-background-scale:') !== false,
 ];
 
+$wideSettings = $original;
+$wideSettings['theme']['narrowLayout'] = false;
+$storage->write($wideSettings);
+
+$publishWide = (new GeneratorService())->generate();
+$html2 = (string) @file_get_contents(RuntimePaths::indexFile());
+$tests['GENERATE_WIDE'] = !empty($publishWide['success']);
+$tests['NO_NARROW_WHEN_DISABLED'] = $html2 !== '' && strpos($html2, 'Narrow Layout') === false;
+
+// Ursprungszustand exakt wiederherstellen
+$restored = $storage->read();
+$restored['theme'] = $originalTheme;
+$storage->write($restored);
+
 foreach ($tests as $name => $pass) {
     echo ($pass ? 'PASS' : 'FAIL') . ": $name\n";
 }
 
-// Restore: explicitly remove narrowLayout 
-$s2 = $ss->read();
-unset($s2['theme']['narrowLayout']);
-$s2['theme']['narrowWidth'] = $origNarrowWidth;
-$ss->write($s2);
-
-// Re-generate with original settings
-$g2 = new GeneratorService();
-$g2->generate();
-
-$html2 = file_get_contents(__DIR__ . '/../index.html');
-$noNarrow = strpos($html2, 'Narrow Layout') === false;
-echo ($noNarrow ? 'PASS' : 'FAIL') . ": NO_NARROW_WHEN_DISABLED\n";
-
-// Summary
-$allPass = array_reduce(array_values($tests), function($carry, $item) { return $carry && $item; }, true) && $noNarrow;
+$allPass = !in_array(false, $tests, true);
 echo $allPass ? "\n🎉 ALL NARROW TESTS PASSED\n" : "\n❌ SOME TESTS FAILED\n";
+exit($allPass ? 0 : 1);
