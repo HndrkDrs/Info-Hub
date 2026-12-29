@@ -36,6 +36,13 @@ export function descendantsOf(id) {
 }
 
 /**
+ * Unterseiten einer Seite in ihrer Reihenfolge, null = oberste Ebene.
+ */
+export function siblingsOf(parentId) {
+    return V2State.getPages().filter((page) => (page.parentId || null) === (parentId || null));
+}
+
+/**
  * Ob die Seite auf der Website landet: Eine ausgeblendete Seite nimmt ihre Unterseiten mit.
  */
 export function isPublished(page) {
@@ -52,6 +59,16 @@ export function getPageTargets() {
         { value: HOME_TARGET, title: HOME_LABEL, depth: 0 },
         ...V2State.getPages().map((page) => ({ value: page.id, title: page.title, depth: ancestorsOf(page).length }))
     ];
+}
+
+/**
+ * Seite, auf die ein Seitenlink führt: { id } mit id null für die Startseite, null ohne gültiges Ziel.
+ */
+export function pageLinkTarget(tile) {
+    if (tile?.type !== 'pagelink') return null;
+    if (tile.data?.page === HOME_TARGET) return { id: null };
+    const page = getPage(tile.data?.page);
+    return page ? { id: page.id } : null;
 }
 
 /**

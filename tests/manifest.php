@@ -65,6 +65,13 @@ return [
         'suites' => ['pages', 'frontend', 'browser'],
     ],
     [
+        'id' => 'multipage-move-browser',
+        'path' => __DIR__ . '/integration/test_multipage_move_browser.php',
+        'label' => 'Multipage move and sort',
+        'description' => 'Kacheln und Abschnitte auf andere Seiten verschieben, Seitenbaum per Drag & Drop und Knoepfen sortieren.',
+        'suites' => ['pages', 'frontend', 'browser'],
+    ],
+    [
         'id' => 'timezone',
         'path' => __DIR__ . '/integration/test_timezone.php',
         'label' => 'Timezone bootstrap',

@@ -472,7 +472,7 @@ body.v2-page-reloading #tileToolbar {
 
 .v2-page-path__link,
 .v2-page-tree__open,
-.v2-page-tree__edit {
+.v2-page-tree__action {
     border: 0;
     background: none;
     color: inherit;
@@ -554,9 +554,38 @@ body.v2-page-reloading #tileToolbar {
     font-weight: 700;
 }
 
-.v2-page-tree__edit {
-    min-width: 40px;
+.v2-page-tree__action {
+    min-width: 32px;
     min-height: 40px;
+    padding: 0;
+}
+
+.v2-page-tree__action:disabled {
+    opacity: 0.25;
+    cursor: default;
+}
+
+.v2-page-tree__handle {
+    padding-left: 8px;
+    color: #64748b;
+    cursor: grab;
+}
+
+.v2-page-tree__item.v2-dragging {
+    opacity: 0.4;
+}
+
+.v2-page-drop-inside {
+    outline: 2px solid #e94560;
+    outline-offset: -2px;
+}
+
+.v2-page-drop-before {
+    box-shadow: 0 -2px 0 #e94560;
+}
+
+.v2-page-drop-after {
+    box-shadow: 0 2px 0 #e94560;
 }
 
 /* ===== Canvas Wrapper ===== */
@@ -1259,6 +1288,18 @@ html.is-subpage .v2-canvas-header {
 
 .v2-tile-wrapper[draggable="true"] {
     cursor: grab;
+}
+
+/* Ablegen auf der Mitte eines Seitenlinks verschiebt auf dessen Zielseite */
+.v2-tile-wrapper.v2-drop-into {
+    outline: 3px solid #e94560;
+    outline-offset: 3px;
+    border-radius: 12px;
+}
+
+.v2-context-menu-pages {
+    max-height: 50vh;
+    overflow-y: auto;
 }
 
 .v2-tile-wrapper[draggable="true"]:active {
